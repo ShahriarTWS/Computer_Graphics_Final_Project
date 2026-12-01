@@ -28,7 +28,11 @@ It shows how a complete animated story can be built from basic graphics primitiv
 
 It is a passive film. The user runs the program, it starts playing at once and loops forever. There are no keyboard, mouse, pause or skip controls. The window can be resized and keeps its aspect ratio.
 
-[![YouTube video](https://img.youtube.com/vi/lP-4QTCC05E/maxresdefault.jpg)](https://www.youtube.com/watch?v=lP-4QTCC05E)
+### Demo Video (Watch the video on YouTube)
+
+[![YouTube video](https://img.youtube.com/vi/lP-4QTCC05E/hqdefault.jpg)](https://www.youtube.com/watch?v=lP-4QTCC05E)
+
+**▶ [Watch the video on YouTube](https://www.youtube.com/watch?v=lP-4QTCC05E)** (Ctrl + click to open in a new tab)
 
 ## Screenshots of the Output
 
