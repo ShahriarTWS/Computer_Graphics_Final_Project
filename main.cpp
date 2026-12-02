@@ -2,17 +2,6 @@
 //  A Day in the Life of a CSE Student  -  C++ / OpenGL / FreeGLUT
 //  Fully automatic, endlessly looping animated short film.
 //  No keyboard, no mouse: it starts playing the moment it launches.
-//
-//  Build (Code::Blocks): link  freeglut  opengl32  glu32   (Windows)
-//  Build (Linux):  g++ main.cpp -o film -lGL -lGLU -lglut
-//  Render MP4 (optional):
-//    g++ main.cpp -DRENDER -o film -lGL -lGLU -lglut
-//    ./film | ffmpeg -f rawvideo -pix_fmt rgb24 -s 1000x600 -r 60 -i - -vf vflip -c:v libx264 -pix_fmt yuv420p film.mp4
-//    (Windows: also add _setmode(_fileno(stdout), _O_BINARY); with <io.h> and <fcntl.h>)
-//
-//  Improvements (Remotion-style): frame-exact single timeline, interpolate()/spring(),
-//  overlapping scene transitions (fade / slide / wipe / zoom), animated captions,
-//  deterministic film grain, optional frame export.
 // ============================================================
 #include <GL/glut.h>
 #include <cmath>
@@ -28,9 +17,9 @@ const int FPS = 60;
 int gVX = 0, gVY = 0, gVW = 1000, gVH = 600;
 
 // ---------- global animation state (used by every scene) ----------
-float gT = 0;        // local time inside current scene (seconds)
-float gDur = 1;      // duration of the current scene
-float gClock = 0;    // global timeline time, for looping effects (blinks, sway)
+float gT = 0;     // local time inside current scene (seconds)
+float gDur = 1;   // duration of the current scene
+float gClock = 0; // global timeline time, for looping effects (blinks, sway)
 
 // ---------- math helpers ----------
 inline float clampf(float v, float a, float b)
@@ -80,13 +69,15 @@ inline float easeOutBack(float x)
 inline float interpolate(float v, float in0, float in1, float out0, float out1, float (*ease)(float) = nullptr)
 {
     float k = clampf((v - in0) / (in1 - in0), 0, 1);
-    if (ease) k = ease(k);
+    if (ease)
+        k = ease(k);
     return out0 + (out1 - out0) * k;
 }
 // spring(): analytic damped spring going 0 -> 1 (t in seconds). Low damping = bouncy.
 inline float spring(float t, float damping = 10, float stiffness = 100, float mass = 1)
 {
-    if (t <= 0) return 0;
+    if (t <= 0)
+        return 0;
     float w0 = sqrtf(stiffness / mass), z = damping / (2 * sqrtf(stiffness * mass));
     if (z < 1)
     {
@@ -97,7 +88,7 @@ inline float spring(float t, float damping = 10, float stiffness = 100, float ma
 }
 
 // ---------- colour / primitives ----------
-float gC[4] = {1, 1, 1, 1};                       // last colour set (used for automatic shading)
+float gC[4] = {1, 1, 1, 1}; // last colour set (used for automatic shading)
 inline void col(float r, float g, float b, float a = 1)
 {
     gC[0] = r;
@@ -108,7 +99,7 @@ inline void col(float r, float g, float b, float a = 1)
 }
 inline void shade(float k)
 {
-    glColor4f(fminf(1, gC[0] * k), fminf(1, gC[1] * k), fminf(1, gC[2] * k), gC[3]);    // current colour x k
+    glColor4f(fminf(1, gC[0] * k), fminf(1, gC[1] * k), fminf(1, gC[2] * k), gC[3]); // current colour x k
 }
 
 // rect(): flat colour with a soft top-light / bottom-shadow gradient (gives every surface depth)
@@ -157,7 +148,8 @@ inline void ellipse(float x, float y, float rx, float ry, int seg = 28)
         glVertex2f(x - 0.25f * rx, y + 0.25f * ry);
         shade(0.86f);
     }
-    else glVertex2f(x, y);
+    else
+        glVertex2f(x, y);
     for (int i = 0; i <= seg; i++)
     {
         float a = 2 * PI * i / seg;
@@ -166,7 +158,7 @@ inline void ellipse(float x, float y, float rx, float ry, int seg = 28)
     glEnd();
     glColor4f(gC[0], gC[1], gC[2], gC[3]);
 }
-inline void discFlat(float x, float y, float r, int seg = 20)       // un-shaded disc
+inline void discFlat(float x, float y, float r, int seg = 20) // un-shaded disc
 {
     glBegin(GL_TRIANGLE_FAN);
     glVertex2f(x, y);
@@ -228,7 +220,7 @@ inline void frame(float x, float y, float w, float h, float lw = 2)
     glEnd();
 }
 // rounded rectangle (centre-less, bottom-left based)
-inline void rrect(float x, float y, float w, float h, float r)     // single polygon, shaded top->bottom
+inline void rrect(float x, float y, float w, float h, float r) // single polygon, shaded top->bottom
 {
     glBegin(GL_POLYGON);
     for (int c = 0; c < 4; c++)
@@ -293,23 +285,25 @@ inline void limb(float len, float w)
 }
 
 // ---------- text (GLUT bitmap fonts) ----------
-inline void text(float x, float y, const char* s, void* font = GLUT_BITMAP_HELVETICA_18)
+inline void text(float x, float y, const char *s, void *font = GLUT_BITMAP_HELVETICA_18)
 {
     glRasterPos2f(x, y);
-    for (; *s; s++) glutBitmapCharacter(font, *s);
+    for (; *s; s++)
+        glutBitmapCharacter(font, *s);
 }
-inline float textW(const char* s, void* font = GLUT_BITMAP_HELVETICA_18)
+inline float textW(const char *s, void *font = GLUT_BITMAP_HELVETICA_18)
 {
     float w = 0;
-    for (; *s; s++) w += glutBitmapWidth(font, *s);
+    for (; *s; s++)
+        w += glutBitmapWidth(font, *s);
     return w;
 }
-inline void textC(float cx, float y, const char* s, void* font = GLUT_BITMAP_HELVETICA_18)
+inline void textC(float cx, float y, const char *s, void *font = GLUT_BITMAP_HELVETICA_18)
 {
     text(cx - textW(s, font) / 2, y, s, font);
 }
 // typewriter text: shows the first n characters (n can be fractional)
-inline void textType(float x, float y, const char* s, float n, void* font = GLUT_BITMAP_TIMES_ROMAN_24)
+inline void textType(float x, float y, const char *s, float n, void *font = GLUT_BITMAP_TIMES_ROMAN_24)
 {
     char buf[256];
     int len = (int)strlen(s);
@@ -322,7 +316,8 @@ inline void textType(float x, float y, const char* s, float n, void* font = GLUT
 // ---------- full-screen overlays ----------
 inline void overlay(float r, float g, float b, float a)
 {
-    if (a <= 0) return;
+    if (a <= 0)
+        return;
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     col(r, g, b, a);
@@ -351,9 +346,12 @@ inline void brickRect(float x, float y, float w, float h, float tint = 1.0f)
     rect(x, y, w, h);
     glEnable(GL_BLEND);
     col(0.9f, 0.82f, 0.7f, 0.35f);
-    for (float yy = y + 5; yy < y + h; yy += 6) line(x, yy, x + w, yy, 1);
+    for (float yy = y + 5; yy < y + h; yy += 6)
+        line(x, yy, x + w, yy, 1);
     int r = 0;
-    for (float yy = y; yy < y + h; yy += 6, r++) for (float xx = x + (r % 2) * 7.0f; xx < x + w; xx += 14) line(xx, yy, xx, yy + 5, 1);
+    for (float yy = y; yy < y + h; yy += 6, r++)
+        for (float xx = x + (r % 2) * 7.0f; xx < x + w; xx += 14)
+            line(xx, yy, xx, yy + 5, 1);
 }
 // Bangladesh flag (green field, red disc) waving on a pole
 inline void drawFlag(float x, float y, float s, float t)
@@ -387,7 +385,8 @@ inline void drawMosque(float x, float y, float s, float tint)
     rect(x + 44 * s, y + 90 * s, 2, 12 * s);
     circle(x + 103.5f * s, y + 146 * s, 3 * s);
     col(0.3f * tint, 0.4f * tint, 0.5f * tint);
-    for (int i = 0; i < 3; i++) ellipse(x + (18 + i * 26) * s, y + 24 * s, 7 * s, 11 * s);
+    for (int i = 0; i < 3; i++)
+        ellipse(x + (18 + i * 26) * s, y + 24 * s, 7 * s, 11 * s);
 }
 // analog clock: hour (0-24 float), face radius r
 inline void drawClock(float x, float y, float r, float hours)
@@ -411,11 +410,12 @@ inline void drawClock(float x, float y, float r, float hours)
     circle(x, y, 3);
 }
 // "7:00 AM" text from float hours (0-24)
-inline void timeStr(char* out, float hours)
+inline void timeStr(char *out, float hours)
 {
     int hh = (int)hours, mm = (int)((hours - hh) * 60.0f + 0.001f);
     int h12 = hh % 12;
-    if (h12 == 0) h12 = 12;
+    if (h12 == 0)
+        h12 = 12;
     sprintf(out, "%d:%02d %s", h12, mm, (hh % 24) < 12 ? "AM" : "PM");
 }
 // small time badge in top-right corner
@@ -440,7 +440,7 @@ inline void drawCloud(float x, float y, float s, float a = 0.9f)
     circle(x + 55 * s, y, 22 * s);
     ellipse(x + 27 * s, y - 8 * s, 48 * s, 14 * s);
     col(0.62f, 0.7f, 0.85f, a * 0.35f);
-    ellipse(x + 27 * s, y - 15 * s, 44 * s, 6 * s, 20);                      // shaded underside
+    ellipse(x + 27 * s, y - 15 * s, 44 * s, 6 * s, 20); // shaded underside
 }
 inline void drawTree(float x, float y, float s, float sway = 0, float g = 0.55f)
 {
@@ -482,12 +482,12 @@ inline void drawThoughtBubble(float cx, float cy, float rx, float ry, float tx, 
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     col(1, 1, 1, a);
     ellipse(cx, cy, rx, ry, 36);
-    for (int i = 0; i < 6; i++)     // bumpy cloud edge
+    for (int i = 0; i < 6; i++) // bumpy cloud edge
     {
         float an = 2 * PI * i / 6;
         circle(cx + rx * 0.85f * cosf(an), cy + ry * 0.85f * sinf(an), ry * 0.38f, 16);
     }
-    for (int i = 1; i <= 3; i++)    // trail of little bubbles
+    for (int i = 1; i <= 3; i++) // trail of little bubbles
     {
         float k = i / 4.0f;
         circle(lerpf(tx, cx, k * 0.9f), lerpf(ty, cy - ry, k * 0.85f), 4 + i * 3.0f, 14);
@@ -503,30 +503,29 @@ inline void drawSpeech(float x, float y, float w, float h, float tx, float ty, f
     tri(x + w * 0.4f, y + 2, x + w * 0.55f, y + 2, tx, ty);
 }
 
-
 // ============================================================
 //  character.h - reusable jointed character (student / teacher)
 //  Angles: 0 = limb hangs down, +90 = points forward (+x), 180 = up.
 //  Every body part is drawn in its own glPushMatrix()/glPopMatrix().
 // ============================================================
-struct Look                       // colours that define one person
+struct Look // colours that define one person
 {
     float shirt[3], pants[3], hair[3], skin[3], shoe[3];
     bool glasses, tie, longHair, stache, jacket, watch, spiky, rectGlasses;
-    bool female, hijab, cap, beard, curly, hood, formalShoe, lungi, gamchha, plaid, longSleeve;   // cast design options
-    float topLen;                              // length of a long top (kameez / panjabi) below the hip
-    float acc[3];                              // accent colour: dupatta, hijab, gamchha
-    float jac[3], trim[3];                     // hooded-jacket colour and its cream trim
+    bool female, hijab, cap, beard, curly, hood, formalShoe, lungi, gamchha, plaid, longSleeve; // cast design options
+    float topLen;                                                                               // length of a long top (kameez / panjabi) below the hip
+    float acc[3];                                                                               // accent colour: dupatta, hijab, gamchha
+    float jac[3], trim[3];                                                                      // hooded-jacket colour and its cream trim
 };
 struct Pose
 {
-    float thighL, thighR, kneeL, kneeR;    // legs (knee = bend backwards)
-    float armL, armR, foreL, foreR;        // arms (shoulder angle, elbow bend)
-    float lean, headTilt, bob;             // torso lean (fwd +), head nod, vertical bob
-    float eyes, mouth, brow;               // eyes 0 closed..1 open | mouth 0 smile,1 open,2 frown,3 flat | brow -1 worried..1 angry
-    bool sit, pack, front, sandalOn[2];    // sitting | backpack | front-facing head | sandals (L,R)
+    float thighL, thighR, kneeL, kneeR; // legs (knee = bend backwards)
+    float armL, armR, foreL, foreR;     // arms (shoulder angle, elbow bend)
+    float lean, headTilt, bob;          // torso lean (fwd +), head nod, vertical bob
+    float eyes, mouth, brow;            // eyes 0 closed..1 open | mouth 0 smile,1 open,2 frown,3 flat | brow -1 worried..1 angry
+    bool sit, pack, front, sandalOn[2]; // sitting | backpack | front-facing head | sandals (L,R)
     bool barefoot;
-    int propR;                             // item in near hand: 0 none,1 toothbrush,2 pen,3 spoon,4 glass,5 phone
+    int propR; // item in near hand: 0 none,1 toothbrush,2 pen,3 spoon,4 glass,5 phone
 };
 inline Pose newPose()
 {
@@ -538,11 +537,11 @@ inline Pose newPose()
     return p;
 }
 // ---------- looks ----------
-inline Look mainLook()                        // hero (reference 3): messy dark hair, no glasses, cream pullover hoodie, blue-grey jeans, white sneakers
+inline Look mainLook() // hero (reference 3): messy dark hair, no glasses, cream pullover hoodie, blue-grey jeans, white sneakers
 {
     Look l;
     memset(&l, 0, sizeof(l));
-    const float sh[3] = {0.83f,0.77f,0.67f}, pa[3] = {0.36f,0.48f,0.60f}, ha[3] = {0.13f,0.10f,0.09f}, sk[3] = {0.96f,0.78f,0.62f}, so[3] = {0.95f,0.95f,0.95f}, ja[3] = {0.85f,0.79f,0.69f}, tr[3] = {0.78f,0.70f,0.58f};
+    const float sh[3] = {0.83f, 0.77f, 0.67f}, pa[3] = {0.36f, 0.48f, 0.60f}, ha[3] = {0.13f, 0.10f, 0.09f}, sk[3] = {0.96f, 0.78f, 0.62f}, so[3] = {0.95f, 0.95f, 0.95f}, ja[3] = {0.85f, 0.79f, 0.69f}, tr[3] = {0.78f, 0.70f, 0.58f};
     for (int i = 0; i < 3; i++)
     {
         l.shirt[i] = sh[i];
@@ -556,13 +555,13 @@ inline Look mainLook()                        // hero (reference 3): messy dark 
     l.jacket = l.spiky = l.hood = true;
     return l;
 }
-inline void setC(float* d, float r, float g, float b)
+inline void setC(float *d, float r, float g, float b)
 {
     d[0] = r;
     d[1] = g;
     d[2] = b;
 }
-inline Look teacherLook()                      // professor: grey hair, glasses, moustache, charcoal blazer over a pale-blue shirt and red tie
+inline Look teacherLook() // professor: grey hair, glasses, moustache, charcoal blazer over a pale-blue shirt and red tie
 {
     Look l;
     memset(&l, 0, sizeof(l));
@@ -582,8 +581,8 @@ inline Look npcLook(int i)
     Look l;
     memset(&l, 0, sizeof(l));
     i = abs(i) % 7;
-    static const float sk[3][3] = {{0.93f,0.74f,0.58f},{0.80f,0.58f,0.42f},{0.70f,0.50f,0.35f}};
-    static const float hr[3][3] = {{0.05f,0.04f,0.04f},{0.16f,0.10f,0.06f},{0.09f,0.09f,0.11f}};
+    static const float sk[3][3] = {{0.93f, 0.74f, 0.58f}, {0.80f, 0.58f, 0.42f}, {0.70f, 0.50f, 0.35f}};
+    static const float hr[3][3] = {{0.05f, 0.04f, 0.04f}, {0.16f, 0.10f, 0.06f}, {0.09f, 0.09f, 0.11f}};
     for (int k = 0; k < 3; k++)
     {
         l.skin[k] = sk[(i + 1) % 3][k];
@@ -598,49 +597,49 @@ inline Look npcLook(int i)
         setC(l.jac, 0.45f, 0.47f, 0.5f);
         setC(l.trim, 0.9f, 0.9f, 0.92f);
         l.jacket = l.hood = l.watch = true;
-        break;       // grey zip-hoodie, black jeans
+        break; // grey zip-hoodie, black jeans
     case 1:
         setC(l.shirt, 0.1f, 0.55f, 0.55f);
         setC(l.pants, 0.93f, 0.9f, 0.82f);
         setC(l.acc, 0.95f, 0.85f, 0.6f);
         l.female = l.longHair = true;
         l.topLen = 34;
-        break;                                   // teal kameez + dupatta, long hair
+        break; // teal kameez + dupatta, long hair
     case 2:
         setC(l.shirt, 0.55f, 0.12f, 0.18f);
         setC(l.pants, 0.93f, 0.93f, 0.9f);
         l.cap = l.beard = l.longSleeve = true;
         l.topLen = 38;
         setC(l.shoe, 0.35f, 0.25f, 0.15f);
-        break;                 // maroon panjabi, white cap, beard
+        break; // maroon panjabi, white cap, beard
     case 3:
         setC(l.shirt, 0.88f, 0.68f, 0.2f);
         setC(l.pants, 0.25f, 0.28f, 0.45f);
         setC(l.acc, 0.78f, 0.45f, 0.5f);
         l.female = l.hijab = true;
         l.topLen = 30;
-        break;                                   // mustard kameez + rose hijab
+        break; // mustard kameez + rose hijab
     case 4:
         setC(l.shirt, 0.25f, 0.5f, 0.3f);
         setC(l.pants, 0.22f, 0.3f, 0.45f);
         l.plaid = l.curly = l.glasses = true;
-        break;                                                                         // green plaid shirt, curly hair, glasses
+        break; // green plaid shirt, curly hair, glasses
     case 5:
         setC(l.shirt, 0.95f, 0.95f, 0.95f);
         setC(l.pants, 0.2f, 0.3f, 0.5f);
         setC(l.jac, 0.42f, 0.55f, 0.72f);
         setC(l.trim, 0.9f, 0.9f, 0.9f);
         l.female = l.longHair = l.jacket = l.watch = true;
-        break;   // denim jacket, long hair
+        break; // denim jacket, long hair
     default:
         setC(l.shirt, 0.85f, 0.45f, 0.15f);
         setC(l.pants, 0.18f, 0.18f, 0.22f);
         l.spiky = l.watch = true;
-        break;                                                                                   // orange tee
+        break; // orange tee
     }
     return l;
 }
-inline Look driverLook()                        // rickshaw driver: checked shirt, lungi, red-white gamchha
+inline Look driverLook() // rickshaw driver: checked shirt, lungi, red-white gamchha
 {
     Look l;
     memset(&l, 0, sizeof(l));
@@ -672,12 +671,12 @@ inline Pose walkPose(float phase, float amp = 1.0f)
     return p;
 }
 // ---------- shading helpers ----------
-inline void colK(const float* c, float k, float a = 1)
+inline void colK(const float *c, float k, float a = 1)
 {
     col(fminf(1, c[0] * k), fminf(1, c[1] * k), fminf(1, c[2] * k), a);
 }
 // tapered limb segment hanging DOWN from the origin: width w0 at top, w1 at bottom; cylinder-style shading
-inline void taper(float len, float w0, float w1, const float* c)
+inline void taper(float len, float w0, float w1, const float *c)
 {
     glBegin(GL_QUADS);
     colK(c, 0.80f);
@@ -693,12 +692,12 @@ inline void taper(float len, float w0, float w1, const float* c)
     glVertex2f(w0 / 2, 0);
     glEnd();
 }
-inline void joint(float x, float y, float r, const float* c)
+inline void joint(float x, float y, float r, const float *c)
 {
     colK(c, 1.0f);
     discFlat(x, y, r);
 }
-inline const float* sleeveCol(const Look& L)
+inline const float *sleeveCol(const Look &L)
 {
     return L.jacket ? L.jac : L.shirt;
 }
@@ -722,7 +721,7 @@ inline void frameRR(float cx, float cy, float w, float h, float r)
     glEnd();
 }
 // spiky tousled hair tufts: triangles (base a, base b, tip)
-inline void tufts(const Look& L, const float T[][6], int n)
+inline void tufts(const Look &L, const float T[][6], int n)
 {
     for (int i = 0; i < n; i++)
     {
@@ -732,7 +731,7 @@ inline void tufts(const Look& L, const float T[][6], int n)
 }
 // ---------- head (side view or front view) ----------
 // Head is about 31 px tall; facing +x in side view.  Features come from the pose (eyes/mouth/brow).
-inline void drawEye(float x, float y, float s, float open, float brow, const Look& L, bool front, int side)
+inline void drawEye(float x, float y, float s, float open, float brow, const Look &L, bool front, int side)
 {
     if (open > 0.15f)
     {
@@ -743,12 +742,14 @@ inline void drawEye(float x, float y, float s, float open, float brow, const Loo
         col(0.02f, 0.02f, 0.03f);
         discFlat(x + (front ? 0 : 0.9f), y, 0.9f * s, 10);
         col(1, 1, 1);
-        discFlat(x + 0.6f * s, y + 0.7f * s, 0.55f * s, 8);                         // eye highlight
+        discFlat(x + 0.6f * s, y + 0.7f * s, 0.55f * s, 8); // eye highlight
         col(0.25f, 0.12f, 0.08f, 0.5f);
         line(x - 3.4f * s, y + 0.5f, x + 3.4f * s, y + 0.5f + (1 - open) * 1.2f, 1.2f);
         col(0.06f, 0.04f, 0.04f);
-        line(x - 3.6f * s, y + 2.3f * open * s * 0.9f, x + 3.6f * s, y + 2.4f * open * s, 1.8f);   // upper lid / lashes
-        if (L.female) for (int k = 0; k < 4; k++) line(x + (k - 1.5f) * 2.0f * s, y + 2.3f * open * s, x + (k - 1.5f) * 2.5f * s + 0.8f * s, y + 2.3f * open * s + 1.8f, 1.1f);
+        line(x - 3.6f * s, y + 2.3f * open * s * 0.9f, x + 3.6f * s, y + 2.4f * open * s, 1.8f); // upper lid / lashes
+        if (L.female)
+            for (int k = 0; k < 4; k++)
+                line(x + (k - 1.5f) * 2.0f * s, y + 2.3f * open * s, x + (k - 1.5f) * 2.5f * s + 0.8f * s, y + 2.3f * open * s + 1.8f, 1.1f);
     }
     else
     {
@@ -768,7 +769,8 @@ inline void drawEye(float x, float y, float s, float open, float brow, const Loo
     glEnd();
     if (L.glasses)
     {
-        if (L.rectGlasses) frameRR(x, y + 0.3f, (front ? 10.4f : 8.2f) * s, 7.4f * s, 1.9f * s);
+        if (L.rectGlasses)
+            frameRR(x, y + 0.3f, (front ? 10.4f : 8.2f) * s, 7.4f * s, 1.9f * s);
         else
         {
             col(0.1f, 0.1f, 0.12f);
@@ -778,10 +780,10 @@ inline void drawEye(float x, float y, float s, float open, float brow, const Loo
         }
     }
 }
-inline void drawMouth(float mx, float my, float w, int st, bool front, const Look& L)
+inline void drawMouth(float mx, float my, float w, int st, bool front, const Look &L)
 {
     glEnable(GL_BLEND);
-    if (st == 1)                                                                    // open mouth (talking / yawn)
+    if (st == 1) // open mouth (talking / yawn)
     {
         col(0.30f, 0.05f, 0.06f);
         ellipse(mx, my - 1.5f, w * 0.55f, w * 0.7f, 16);
@@ -792,7 +794,7 @@ inline void drawMouth(float mx, float my, float w, int st, bool front, const Loo
         colK(L.skin, 0.62f);
         line(mx - w * 0.6f, my + 2.5f, mx + w * 0.6f, my + 2.5f, 1.4f);
     }
-    else if (st == 2)                                                               // frown
+    else if (st == 2) // frown
     {
         glLineWidth(2.0f);
         colK(L.skin, 0.52f);
@@ -813,10 +815,12 @@ inline void drawMouth(float mx, float my, float w, int st, bool front, const Loo
         colK(L.skin, 0.55f);
         line(mx - w / 2, my - 0.2f, mx + w / 2, my - 0.2f, 1.2f);
     }
-    else                                                                            // gentle smile
+    else // gentle smile
     {
-        if (L.female) col(0.82f, 0.30f, 0.40f);
-        else col(0.68f, 0.34f, 0.34f);
+        if (L.female)
+            col(0.82f, 0.30f, 0.40f);
+        else
+            col(0.68f, 0.34f, 0.34f);
         glBegin(GL_POLYGON);
         for (int i = 0; i <= 8; i++)
         {
@@ -841,38 +845,38 @@ inline void drawMouth(float mx, float my, float w, int st, bool front, const Loo
     }
     (void)front;
 }
-inline void drawHeadSide(const Look& L, const Pose& p)
+inline void drawHeadSide(const Look &L, const Pose &p)
 {
-    static const float P[][2] = {{0,16},{7,15},{11,9},{12,5},{11.5,3},{13.5,0},{16.5,-2.5},{12.5,-4.5},{12,-6.5},{12.5,-8},{11.5,-9.5},{10,-14},{6,-15.5},{-1,-12.5},{-6,-8},{-10,-2},{-12,6},{-8,14}};
+    static const float P[][2] = {{0, 16}, {7, 15}, {11, 9}, {12, 5}, {11.5, 3}, {13.5, 0}, {16.5, -2.5}, {12.5, -4.5}, {12, -6.5}, {12.5, -8}, {11.5, -9.5}, {10, -14}, {6, -15.5}, {-1, -12.5}, {-6, -8}, {-10, -2}, {-12, 6}, {-8, 14}};
     const int N = sizeof(P) / sizeof(P[0]);
     glBegin(GL_TRIANGLE_FAN);
     colK(L.skin, 1.06f);
     glVertex2f(2, 2);
     for (int i = 0; i <= N; i++)
     {
-        const float* q = P[i % N];
+        const float *q = P[i % N];
         colK(L.skin, (q[0] < -5 || q[1] < -11) ? 0.82f : 0.97f);
         glVertex2f(q[0], q[1]);
     }
     glEnd();
     col(0.9f, 0.45f, 0.4f, 0.16f);
     glEnable(GL_BLEND);
-    ellipse(4.5f, -4, 4, 2.6f, 12);                                    // cheek blush
+    ellipse(4.5f, -4, 4, 2.6f, 12); // cheek blush
     colK(L.skin, 0.8f);
     tri(12.5f, -4.4f, 16.2f, -2.6f, 13, -1.0f);
     col(0.35f, 0.18f, 0.15f, 0.55f);
-    discFlat(13.2f, -3.9f, 0.7f, 6);       // nose shading + nostril
+    discFlat(13.2f, -3.9f, 0.7f, 6); // nose shading + nostril
     colK(L.skin, 0.88f);
     ellipse(-3.5f, -1, 3, 4.6f, 12);
     colK(L.skin, 0.62f);
-    line(-4.2f, 1.5f, -3, -3.5f, 1.2f);          // ear
+    line(-4.2f, 1.5f, -3, -3.5f, 1.2f); // ear
     // hair: layered mass + strands + highlight
-    if (L.hijab)                                                                        // hijab: cloth over hair, neck and shoulder
+    if (L.hijab) // hijab: cloth over hair, neck and shoulder
     {
         colK(L.acc, 1.0f);
         glBegin(GL_POLYGON);
-        static const float HJ[][2] = {{3,18.5f},{9,17},{12.8f,12},{11.2f,7.5f},{6,8},{2,3},{0.5f,-6},{-1,-13.5f},{-6,-21},{-15,-25},{-18,-8},{-15.5f,8},{-11,16},{-3,19.5f}};
-        for (auto& q : HJ)
+        static const float HJ[][2] = {{3, 18.5f}, {9, 17}, {12.8f, 12}, {11.2f, 7.5f}, {6, 8}, {2, 3}, {0.5f, -6}, {-1, -13.5f}, {-6, -21}, {-15, -25}, {-18, -8}, {-15.5f, 8}, {-11, 16}, {-3, 19.5f}};
+        for (auto &q : HJ)
         {
             glVertex2f(q[0], q[1]);
         }
@@ -886,12 +890,13 @@ inline void drawHeadSide(const Look& L, const Pose& p)
     {
         colK(L.hair, 1.0f);
         glBegin(GL_POLYGON);
-        float H[][2] = {{3,18.5},{9,17},{12.8,12},{11.2,8.6},{6,10},{1,8.5},{-3.5,4},{-5.5,-3},{-10.5,-5.5},{-13.5,0},{-13.5,8},{-10,15.5},{-3,19}};
-        for (auto& q : H) glVertex2f(q[0], q[1]);
+        float H[][2] = {{3, 18.5}, {9, 17}, {12.8, 12}, {11.2, 8.6}, {6, 10}, {1, 8.5}, {-3.5, 4}, {-5.5, -3}, {-10.5, -5.5}, {-13.5, 0}, {-13.5, 8}, {-10, 15.5}, {-3, 19}};
+        for (auto &q : H)
+            glVertex2f(q[0], q[1]);
         glEnd();
         if (L.spiky)
         {
-            static const float T[][6] = {{-10,15,-6,18.5f,-12,20.5f},{-6,18.5f,-1,19.5f,-5,22.5f},{-1,19.5f,4,19,3,23},{4,19,9,17,11,21},{9,17,12.8f,12.5f,16,15.5f},{-13.5f,9,-11,15.5f,-17,13.5f}};
+            static const float T[][6] = {{-10, 15, -6, 18.5f, -12, 20.5f}, {-6, 18.5f, -1, 19.5f, -5, 22.5f}, {-1, 19.5f, 4, 19, 3, 23}, {4, 19, 9, 17, 11, 21}, {9, 17, 12.8f, 12.5f, 16, 15.5f}, {-13.5f, 9, -11, 15.5f, -17, 13.5f}};
             tufts(L, T, 6);
         }
         if (L.longHair)
@@ -900,7 +905,8 @@ inline void drawHeadSide(const Look& L, const Pose& p)
             rrect(-14.5f, -16, 9, 24, 4);
         }
         colK(L.hair, 0.55f);
-        for (int i = 0; i < 6; i++) line(-9 + i * 3.2f, 17 - (i % 2), -11 + i * 3.4f, 7 + i, 1.1f);
+        for (int i = 0; i < 6; i++)
+            line(-9 + i * 3.2f, 17 - (i % 2), -11 + i * 3.4f, 7 + i, 1.1f);
         colK(L.hair, 1.8f, 0.55f);
         glBegin(GL_QUADS);
         glVertex2f(-2, 17.8f);
@@ -909,7 +915,8 @@ inline void drawHeadSide(const Look& L, const Pose& p)
         glVertex2f(-3, 15.8f);
         glEnd();
     }
-    if (L.curly) for (int i = 0; i < 9; i++)
+    if (L.curly)
+        for (int i = 0; i < 9; i++)
         {
             float a = rad(15 + i * 21.0f);
             colK(L.hair, (i % 2) ? 0.85f : 1.1f);
@@ -928,7 +935,8 @@ inline void drawHeadSide(const Look& L, const Pose& p)
         glVertex2f(11.5f, 9.5f);
         glEnd();
         col(0.75f, 0.75f, 0.72f);
-        for (int i = 0; i < 5; i++) line(-8 + i * 4.2f, 10.5f, -6.5f + i * 4.0f, 16.5f + (i == 0 || i == 4 ? -2 : 0), 1.0f);
+        for (int i = 0; i < 5; i++)
+            line(-8 + i * 4.2f, 10.5f, -6.5f + i * 4.0f, 16.5f + (i == 0 || i == 4 ? -2 : 0), 1.0f);
     }
     if (L.beard)
     {
@@ -963,7 +971,7 @@ inline void drawHeadSide(const Look& L, const Pose& p)
         line(3.6f, 3.6f, -4.2f, 2.6f, 2.0f);
     }
 }
-inline void drawHeadFront(const Look& L, const Pose& p)
+inline void drawHeadFront(const Look &L, const Pose &p)
 {
     if (L.hijab)
     {
@@ -992,11 +1000,11 @@ inline void drawHeadFront(const Look& L, const Pose& p)
     glEnd();
     colK(L.skin, 0.9f);
     ellipse(-11.8f, -0.5f, 2.8f, 4.2f, 12);
-    ellipse(11.8f, -0.5f, 2.8f, 4.2f, 12);                       // ears
+    ellipse(11.8f, -0.5f, 2.8f, 4.2f, 12); // ears
     col(0.9f, 0.45f, 0.4f, 0.14f);
     glEnable(GL_BLEND);
     ellipse(-6.5f, -4.5f, 3.6f, 2.4f, 12);
-    ellipse(6.5f, -4.5f, 3.6f, 2.4f, 12);   // cheeks
+    ellipse(6.5f, -4.5f, 3.6f, 2.4f, 12); // cheeks
     // hair (top mass + side-swept fringe)
     if (L.hijab)
     {
@@ -1025,7 +1033,8 @@ inline void drawHeadFront(const Look& L, const Pose& p)
         glVertex2f(6, 11.2f);
         glVertex2f(10.4f, 7);
         glEnd();
-        if (L.spiky) for (int i = 0; i < 7; i++)
+        if (L.spiky)
+            for (int i = 0; i < 7; i++)
             {
                 float a = 16 + i * 25.0f;
                 float a0 = rad(a - 11), a1 = rad(a + 11), at = rad(a + ((i % 2) ? 7 : -7));
@@ -1040,7 +1049,8 @@ inline void drawHeadFront(const Look& L, const Pose& p)
             rrect(8.5f, -14, 5.5f, 22, 2.5f);
         }
         colK(L.hair, 0.55f);
-        for (int i = 0; i < 7; i++) line(-9 + i * 3.0f, 17, -8 + i * 2.6f, 10.5f, 1.0f);
+        for (int i = 0; i < 7; i++)
+            line(-9 + i * 3.0f, 17, -8 + i * 2.6f, 10.5f, 1.0f);
         colK(L.hair, 1.8f, 0.5f);
         glBegin(GL_QUADS);
         glVertex2f(-6, 17.5f);
@@ -1049,7 +1059,8 @@ inline void drawHeadFront(const Look& L, const Pose& p)
         glVertex2f(-5, 15.2f);
         glEnd();
     }
-    if (L.curly) for (int i = 0; i < 10; i++)
+    if (L.curly)
+        for (int i = 0; i < 10; i++)
         {
             float a = rad(8 + i * 18.5f);
             colK(L.hair, (i % 2) ? 0.85f : 1.1f);
@@ -1068,7 +1079,8 @@ inline void drawHeadFront(const Look& L, const Pose& p)
         glVertex2f(11, 8.5f);
         glEnd();
         col(0.75f, 0.75f, 0.72f);
-        for (int i = 0; i < 6; i++) line(-9 + i * 3.6f, 9.5f, -8 + i * 3.2f, 17.5f - fabsf(i - 2.5f), 1.0f);
+        for (int i = 0; i < 6; i++)
+            line(-9 + i * 3.6f, 9.5f, -8 + i * 3.2f, 17.5f - fabsf(i - 2.5f), 1.0f);
     }
     if (L.beard)
     {
@@ -1092,7 +1104,7 @@ inline void drawHeadFront(const Look& L, const Pose& p)
     line(2, -4.6f, 0.2f, -5, 1.2f);
     col(0.3f, 0.15f, 0.12f, 0.6f);
     discFlat(-1.6f, -5, 0.7f, 6);
-    discFlat(1.6f, -5, 0.7f, 6);   // nose
+    discFlat(1.6f, -5, 0.7f, 6); // nose
     drawMouth(0, -9.6f, 6.2f, (int)p.mouth, true, L);
     if (L.stache)
     {
@@ -1112,14 +1124,16 @@ inline void drawHeadFront(const Look& L, const Pose& p)
         line(10.2f, 3.4f, 12.2f, 2.6f, 1.8f);
     }
 }
-inline void drawHead(const Look& L, const Pose& p, bool front)
+inline void drawHead(const Look &L, const Pose &p, bool front)
 {
     glEnable(GL_BLEND);
-    if (front) drawHeadFront(L, p);
-    else drawHeadSide(L, p);
+    if (front)
+        drawHeadFront(L, p);
+    else
+        drawHeadSide(L, p);
 }
 // ---------- hands ----------
-inline void drawHand(const Look& L)        // relaxed hand, hanging down from the wrist (origin)
+inline void drawHand(const Look &L) // relaxed hand, hanging down from the wrist (origin)
 {
     colK(L.skin, 0.95f);
     glBegin(GL_POLYGON);
@@ -1153,30 +1167,31 @@ inline void drawHand(const Look& L)        // relaxed hand, hanging down from th
     glPopMatrix();
 }
 // ---------- limbs ----------
-inline void drawLeg(const Look& L, float thigh, float knee, bool sandal, bool barefoot)
+inline void drawLeg(const Look &L, float thigh, float knee, bool sandal, bool barefoot)
 {
     glPushMatrix();
     glRotatef(thigh, 0, 0, 1);
     taper(40, 16, 13.2f, L.pants);
     joint(0, 0, 8.0f, L.pants);
     colK(L.pants, 0.7f);
-    line(1, -2, 1.5f, -38, 1.0f);                                    // seam
+    line(1, -2, 1.5f, -38, 1.0f); // seam
     glTranslatef(0, -40, 0);
     glRotatef(-knee, 0, 0, 1);
     joint(0, 0, 6.8f, L.pants);
     colK(L.pants, 0.72f, 0.7f);
-    line(-4, 1, 4, -1, 1.2f);       // knee crease
-    if (L.lungi) taper(34, 10.2f, 8.2f, L.skin);                                          // bare shin under the lungi
+    line(-4, 1, 4, -1, 1.2f); // knee crease
+    if (L.lungi)
+        taper(34, 10.2f, 8.2f, L.skin); // bare shin under the lungi
     else
     {
-        taper(34, 12.8f, 11.6f, L.pants);    // jeans bunching at ankle
+        taper(34, 12.8f, 11.6f, L.pants); // jeans bunching at ankle
         colK(L.pants, 0.72f);
         line(-5.8f, -29, 5.8f, -30, 1.1f);
         line(-5.6f, -32, 5.6f, -33, 1.0f);
     }
     glTranslatef(0, -34, 0);
     colK(L.skin, 0.92f);
-    taper(5, 7, 6.5f, L.skin);                                       // ankle
+    taper(5, 7, 6.5f, L.skin); // ankle
     glTranslatef(0, -4, 0);
     if (sandal || barefoot)
     {
@@ -1190,7 +1205,8 @@ inline void drawLeg(const Look& L, float thigh, float knee, bool sandal, bool ba
         glVertex2f(4, 2.5f);
         glEnd();
         colK(L.skin, 0.75f);
-        for (int i = 0; i < 4; i++) line(9.5f + i * 1.4f, -2.4f, 10.6f + i * 1.4f, -1, 0.9f);
+        for (int i = 0; i < 4; i++)
+            line(9.5f + i * 1.4f, -2.4f, 10.6f + i * 1.4f, -1, 0.9f);
         if (sandal)
         {
             col(0.38f, 0.2f, 0.09f);
@@ -1245,77 +1261,80 @@ inline void drawLeg(const Look& L, float thigh, float knee, bool sandal, bool ba
         col(0.92f, 0.92f, 0.9f);
         rrect(-7, -6.2f, 25, 3.6f, 1.6f);
         col(0.85f, 0.85f, 0.85f);
-        for (int i = 0; i < 3; i++) line(4 + i * 3.2f, 2.6f - i * 0.5f, 6.4f + i * 3.2f, 0.4f - i * 0.5f, 1.0f);
+        for (int i = 0; i < 3; i++)
+            line(4 + i * 3.2f, 2.6f - i * 0.5f, 6.4f + i * 3.2f, 0.4f - i * 0.5f, 1.0f);
     }
     glPopMatrix();
 }
-inline void drawProp(int prop)             // drawn in WORLD orientation (pointing +x)
+inline void drawProp(int prop) // drawn in WORLD orientation (pointing +x)
 {
     switch (prop)
     {
     case 1:
-        col(0.2f,0.6f,0.95f);
-        rect(-26,-2,26,4);
-        col(1,1,1);
-        rect(-36,-3,10,6);
-        col(0.2f,0.75f,0.4f);
-        rect(-35,-3,3,6);
-        break;         // toothbrush
+        col(0.2f, 0.6f, 0.95f);
+        rect(-26, -2, 26, 4);
+        col(1, 1, 1);
+        rect(-36, -3, 10, 6);
+        col(0.2f, 0.75f, 0.4f);
+        rect(-35, -3, 3, 6);
+        break; // toothbrush
     case 2:
-        col(0.1f,0.1f,0.6f);
-        rect(-2,-1.5f,22,3);
-        col(0.9f,0.9f,0.9f);
-        rect(18,-1.5f,3,3);
-        col(0.05f,0.05f,0.05f);
-        tri(21,-1.5f,24,0,21,1.5f);
+        col(0.1f, 0.1f, 0.6f);
+        rect(-2, -1.5f, 22, 3);
+        col(0.9f, 0.9f, 0.9f);
+        rect(18, -1.5f, 3, 3);
+        col(0.05f, 0.05f, 0.05f);
+        tri(21, -1.5f, 24, 0, 21, 1.5f);
         break; // pen / marker
     case 3:
-        col(0.8f,0.8f,0.85f);
-        rect(-22,-1.5f,22,3);
-        ellipse(-24,0,6,4);
-        break;                                                                    // spoon
+        col(0.8f, 0.8f, 0.85f);
+        rect(-22, -1.5f, 22, 3);
+        ellipse(-24, 0, 6, 4);
+        break; // spoon
     case 4:
-        col(0.7f,0.85f,1,0.8f);
-        rrect(-3,-2,13,24,2);
-        col(0.4f,0.65f,1,0.9f);
-        rect(-1,-1,10,12);
-        break;                                         // glass
+        col(0.7f, 0.85f, 1, 0.8f);
+        rrect(-3, -2, 13, 24, 2);
+        col(0.4f, 0.65f, 1, 0.9f);
+        rect(-1, -1, 10, 12);
+        break; // glass
     case 5:
-        col(0.1f,0.1f,0.12f);
-        rrect(-2,-8,9,18,2);
-        col(0.3f,0.6f,1);
-        rect(-1,-6,7,14);
-        break;                                                   // phone
+        col(0.1f, 0.1f, 0.12f);
+        rrect(-2, -8, 9, 18, 2);
+        col(0.3f, 0.6f, 1);
+        rect(-1, -6, 7, 14);
+        break; // phone
     }
 }
-inline void drawArm(const Look& L, float up, float fore, int prop = 0, float worldFix = 0)
+inline void drawArm(const Look &L, float up, float fore, int prop = 0, float worldFix = 0)
 {
     (void)worldFix;
-    const float* SC = sleeveCol(L);
+    const float *SC = sleeveCol(L);
     bool longS = L.jacket || L.longSleeve, fullS = (L.jacket && !L.hood) || L.longSleeve;
     glPushMatrix();
     glRotatef(up, 0, 0, 1);
-    taper(28, 12.5f, 9.8f, L.skin);                                                      // bare upper arm
-    if (longS) taper(30, 15, 13.4f, SC);                                                 // long sleeve
+    taper(28, 12.5f, 9.8f, L.skin); // bare upper arm
+    if (longS)
+        taper(30, 15, 13.4f, SC); // long sleeve
     else
     {
-        taper(19, 14.2f, 12.4f, L.shirt);    // short sleeve + hem
+        taper(19, 14.2f, 12.4f, L.shirt); // short sleeve + hem
         colK(L.shirt, 0.65f);
         rect(-6.4f, -19.5f, 12.8f, 1.6f);
     }
     glTranslatef(0, -28, 0);
     glRotatef(fore, 0, 0, 1);
-    if (!longS) joint(0, 0, 4.9f, L.skin);
+    if (!longS)
+        joint(0, 0, 4.9f, L.skin);
     taper(23, 9.6f, 6.6f, L.skin);
     if (longS && !fullS)
     {
-        taper(9, 13.8f, 13.0f, SC);    // rolled cuff (hoodie)
+        taper(9, 13.8f, 13.0f, SC); // rolled cuff (hoodie)
         colK(L.trim, 0.98f);
         rect(-6.6f, -10.6f, 13.2f, 2.8f);
     }
     if (fullS)
     {
-        taper(22, 13.2f, 10.6f, SC);    // full sleeve to the wrist
+        taper(22, 13.2f, 10.6f, SC); // full sleeve to the wrist
         colK(L.jacket ? L.trim : L.shirt, 1.1f);
         rect(-5.4f, -23.4f, 10.8f, 2.6f);
     }
@@ -1341,9 +1360,9 @@ inline void drawArm(const Look& L, float up, float fore, int prop = 0, float wor
     glPopMatrix();
 }
 // ---------- whole person: origin = centre between feet on the floor ----------
-inline void drawPerson(float x, float y, float s, int facing, const Pose& p, const Look& L)
+inline void drawPerson(float x, float y, float s, int facing, const Pose &p, const Look &L)
 {
-    shadow(x + 6 * s * facing, y + 2 * s, 34 * s, 6 * s, 0.32f);                         // contact shadow
+    shadow(x + 6 * s * facing, y + 2 * s, 34 * s, 6 * s, 0.32f); // contact shadow
     glPushMatrix();
     glTranslatef(x, y + (p.sit ? -40 : 0) * s + p.bob * s, 0);
     glScalef(s * facing, s, 1);
@@ -1358,19 +1377,19 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
     }
     glPushMatrix();
     glTranslatef(0, 85, 0);
-    drawLeg(L, p.thighL, p.kneeL, p.sandalOn[0], p.barefoot);   // far leg
+    drawLeg(L, p.thighL, p.kneeL, p.sandalOn[0], p.barefoot); // far leg
     glPopMatrix();
     glPushMatrix();
     glTranslatef(0, 85, 0);
     drawLeg(L, p.thighR, p.kneeR, p.sandalOn[1], p.barefoot);
-    glPopMatrix();  // near leg
+    glPopMatrix(); // near leg
     glPushMatrix();
     glTranslatef(0, 85, 0);
-    glRotatef(-p.lean, 0, 0, 1);   // everything above the hip leans
+    glRotatef(-p.lean, 0, 0, 1); // everything above the hip leans
     glPushMatrix();
     glTranslatef(-1, 45, 0);
     drawArm(L, p.armL + p.lean, p.foreL);
-    glPopMatrix();   // far arm
+    glPopMatrix(); // far arm
     // torso: back curve, chest, shirt shaded left->right, collar, hem
     glBegin(GL_POLYGON);
     colK(L.shirt, 0.78f);
@@ -1388,33 +1407,36 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
     glVertex2f(11.5f, -6);
     glEnd();
     colK(L.shirt, 0.62f);
-    rect(-10.5f, -6, 22, 2.4f);                                    // hem
+    rect(-10.5f, -6, 22, 2.4f); // hem
     colK(L.shirt, 0.7f);
     line(-3, 8, 4, 12, 1.2f);
     line(-5, 20, 3, 18, 1.0f);
-    line(2, 30, 9, 33, 1.0f);   // fabric folds
+    line(2, 30, 9, 33, 1.0f); // fabric folds
     if (L.plaid)
     {
         col(0, 0, 0, 0.20f);
         glEnable(GL_BLEND);
-        for (int i = 0; i < 8; i++) line(-11, 3 + i * 6.5f, 12, 3 + i * 6.5f, 1.4f);
-        for (int i = 0; i < 6; i++) line(-9 + i * 4.4f, -4, -9 + i * 4.4f, 52, 1.4f);
+        for (int i = 0; i < 8; i++)
+            line(-11, 3 + i * 6.5f, 12, 3 + i * 6.5f, 1.4f);
+        for (int i = 0; i < 6; i++)
+            line(-9 + i * 4.4f, -4, -9 + i * 4.4f, 52, 1.4f);
         col(1, 1, 1, 0.12f);
-        for (int i = 0; i < 4; i++) line(-11, 6 + i * 13, 12, 6 + i * 13, 1.2f);
+        for (int i = 0; i < 4; i++)
+            line(-11, 6 + i * 13, 12, 6 + i * 13, 1.2f);
     }
     colK(L.skin, 0.9f);
     tri(-3.2f, 53, 4.4f, 53, 0.6f, 45);
     colK(L.shirt, 1.12f);
     tri(-4, 53.5f, 0.6f, 44, -1, 53.5f);
-    tri(5, 53.5f, 0.6f, 44, 2.5f, 53.5f);   // V-collar
+    tri(5, 53.5f, 0.6f, 44, 2.5f, 53.5f); // V-collar
     if (L.topLen <= 0 && !L.lungi)
     {
-        col(0.12f, 0.12f, 0.14f);    // belt + buckle
+        col(0.12f, 0.12f, 0.14f); // belt + buckle
         rect(-10.5f, -8.6f, 22, 2.6f);
         col(0.85f, 0.75f, 0.35f);
         rect(0, -8.6f, 3.6f, 2.6f);
     }
-    if (L.jacket)                                                                        // open hooded jacket over the tee
+    if (L.jacket) // open hooded jacket over the tee
     {
         glBegin(GL_POLYGON);
         colK(L.jac, 0.8f);
@@ -1436,34 +1458,34 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
         glVertex2f(7.6f, 53);
         glVertex2f(7.4f, -7);
         glVertex2f(5.0f, -7);
-        glEnd();           // front trim
+        glEnd(); // front trim
         if (L.hood)
         {
-            colK(L.trim, 0.95f);    // cream hem band
+            colK(L.trim, 0.95f); // cream hem band
             rect(-11.4f, -8.6f, 18.4f, 3.4f);
         }
         else
         {
-            colK(L.jac, 0.7f);    // blazer lapel + shirt collar
+            colK(L.jac, 0.7f); // blazer lapel + shirt collar
             quad(4, 54, 9, 50, 6.4f, 34, 3.4f, 40);
             colK(L.trim, 1.1f);
             tri(1.5f, 54, 7, 52, 4.2f, 47);
         }
         colK(L.jac, 0.6f);
         line(-4, 12, 0, 2, 1.3f);
-        line(0, 2, 4.5f, 3, 1.3f);                                                                   // pocket
+        line(0, 2, 4.5f, 3, 1.3f); // pocket
         if (L.hood)
         {
             col(0.92f, 0.92f, 0.9f);
             line(3.6f, 50, 4.4f, 33, 1.3f);
-            line(5.4f, 49, 6.2f, 36, 1.3f);                                      // drawstrings
+            line(5.4f, 49, 6.2f, 36, 1.3f); // drawstrings
             colK(L.trim, 0.85f);
             ellipse(-8.5f, 53, 7, 6, 14);
-        }                                                                                       // hood bundle behind the neck
+        } // hood bundle behind the neck
     }
     if (L.tie)
     {
-        col(0.72f, 0.1f, 0.16f);    // tie
+        col(0.72f, 0.1f, 0.16f); // tie
         glBegin(GL_POLYGON);
         glVertex2f(5.6f, 50);
         glVertex2f(9.6f, 48.5f);
@@ -1487,9 +1509,11 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
         glEnd();
         col(1, 1, 1, 0.85f);
         glEnable(GL_BLEND);
-        for (int i = 0; i < 5; i++) line(-5 + i * 2.8f, 55, 0 + i * 2.2f, 30, 1.0f);
-        for (int i = 0; i < 5; i++) line(-5, 53 - i * 5.5f, 9, 52 - i * 5.5f, 1.0f);
-    }   // checked gamchha scarf
+        for (int i = 0; i < 5; i++)
+            line(-5 + i * 2.8f, 55, 0 + i * 2.2f, 30, 1.0f);
+        for (int i = 0; i < 5; i++)
+            line(-5, 53 - i * 5.5f, 9, 52 - i * 5.5f, 1.0f);
+    } // checked gamchha scarf
     if (L.female && L.topLen > 0 && !L.hijab)
     {
         colK(L.acc, 1.0f);
@@ -1499,7 +1523,7 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
         glVertex2f(10, 36);
         glVertex2f(3, 16);
         glVertex2f(-4, 34);
-        glEnd();      // dupatta over the shoulder
+        glEnd(); // dupatta over the shoulder
         colK(L.acc, 0.75f);
         line(-1, 52, 6, 22, 1.2f);
         colK(L.acc, 0.9f);
@@ -1513,7 +1537,7 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
     }
     if (p.pack)
     {
-        col(0.12f, 0.1f, 0.1f);    // backpack strap
+        col(0.12f, 0.1f, 0.1f); // backpack strap
         glBegin(GL_QUADS);
         glVertex2f(-3, 54);
         glVertex2f(2, 54);
@@ -1524,7 +1548,7 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
     glPushMatrix();
     glTranslatef(0, 62, 0);
     taper(17, 8.8f, 8.4f, L.skin);
-    glPopMatrix();      // neck
+    glPopMatrix(); // neck
     glPushMatrix();
     glTranslatef(0, 69.5f, 0);
     glRotatef(-p.headTilt, 0, 0, 1);
@@ -1534,12 +1558,12 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
     glPushMatrix();
     glTranslatef(1, 45, 0);
     drawArm(L, p.armR + p.lean, p.foreR, p.propR);
-    glPopMatrix();   // near arm
+    glPopMatrix(); // near arm
     glPopMatrix();
-    if (L.topLen > 0 || L.lungi)                                                         // long top (kameez/panjabi) or lungi hangs over the legs
+    if (L.topLen > 0 || L.lungi) // long top (kameez/panjabi) or lungi hangs over the legs
     {
         float len = L.lungi ? 52.0f : L.topLen;
-        const float* sc = L.lungi ? L.pants : L.shirt;
+        const float *sc = L.lungi ? L.pants : L.shirt;
         glPushMatrix();
         glTranslatef(0, 85, 0);
         glBegin(GL_POLYGON);
@@ -1559,23 +1583,25 @@ inline void drawPerson(float x, float y, float s, int facing, const Pose& p, con
         {
             col(1, 1, 1, 0.35f);
             glEnable(GL_BLEND);
-            for (int i = 0; i < 5; i++) line(-12, -8 - i * 10.0f, 13, -8 - i * 10.0f, 1.2f);
-            for (int i = 0; i < 5; i++) line(-9 + i * 5.5f, -3, -10 + i * 6.0f, -3 - len, 1.2f);
+            for (int i = 0; i < 5; i++)
+                line(-12, -8 - i * 10.0f, 13, -8 - i * 10.0f, 1.2f);
+            for (int i = 0; i < 5; i++)
+                line(-9 + i * 5.5f, -3, -10 + i * 6.0f, -3 - len, 1.2f);
         }
         glPopMatrix();
     }
     glPopMatrix();
 }
 // close-up head for dramatic shots (front view), s = scale
-inline void drawBigHead(float x, float y, float s, const Pose& p, const Look& L)
+inline void drawBigHead(float x, float y, float s, const Pose &p, const Look &L)
 {
     glPushMatrix();
     glTranslatef(x, y, 0);
     glScalef(s, s, 1);
-    const float* sc2 = sleeveCol(L);
+    const float *sc2 = sleeveCol(L);
     glPushMatrix();
-    glTranslatef(0, 8, 0);                                // shoulders sit closer to the chin
-    glBegin(GL_POLYGON);                                              // shoulders (jacket or shirt)
+    glTranslatef(0, 8, 0); // shoulders sit closer to the chin
+    glBegin(GL_POLYGON);   // shoulders (jacket or shirt)
     colK(sc2, 0.8f);
     glVertex2f(-55, -110);
     glVertex2f(-50, -52);
@@ -1588,7 +1614,7 @@ inline void drawBigHead(float x, float y, float s, const Pose& p, const Look& L)
     glVertex2f(50, -52);
     glVertex2f(55, -110);
     glEnd();
-    if (L.jacket)                                                     // teal tee in the open jacket, cream hood + trim + drawstrings
+    if (L.jacket) // teal tee in the open jacket, cream hood + trim + drawstrings
     {
         colK(L.shirt, 1.0f);
         glBegin(GL_POLYGON);
@@ -1630,23 +1656,23 @@ inline void drawBigHead(float x, float y, float s, const Pose& p, const Look& L)
 inline void drawRug();
 inline void drawBookshelf();
 
-inline void mix3(const float* a, const float* b, float t, float* o)
+inline void mix3(const float *a, const float *b, float t, float *o)
 {
-    for (int i = 0; i < 3; i++) o[i] = lerpf(a[i], b[i], t);
+    for (int i = 0; i < 3; i++)
+        o[i] = lerpf(a[i], b[i], t);
 }
 // sky colour for a clock time (hours 0-24): fills top[] and bot[]
-inline void skyAt(float h, float* top, float* bot)
+inline void skyAt(float h, float *top, float *bot)
 {
-    static const float K[7][7] =    // hour, top rgb, bottom rgb
-    {
-        {5.0f,  0.02f,0.03f,0.12f,  0.06f,0.08f,0.22f},
-        {6.2f,  0.25f,0.25f,0.55f,  1.00f,0.55f,0.25f},
-        {7.5f,  0.35f,0.65f,0.95f,  0.80f,0.92f,1.00f},
-        {13.f,  0.25f,0.58f,0.95f,  0.70f,0.88f,1.00f},
-        {15.5f, 0.40f,0.60f,0.90f,  1.00f,0.85f,0.55f},
-        {17.5f, 0.35f,0.30f,0.60f,  1.00f,0.50f,0.25f},
-        {19.5f, 0.02f,0.04f,0.16f,  0.08f,0.10f,0.28f}
-    };
+    static const float K[7][7] = // hour, top rgb, bottom rgb
+        {
+            {5.0f, 0.02f, 0.03f, 0.12f, 0.06f, 0.08f, 0.22f},
+            {6.2f, 0.25f, 0.25f, 0.55f, 1.00f, 0.55f, 0.25f},
+            {7.5f, 0.35f, 0.65f, 0.95f, 0.80f, 0.92f, 1.00f},
+            {13.f, 0.25f, 0.58f, 0.95f, 0.70f, 0.88f, 1.00f},
+            {15.5f, 0.40f, 0.60f, 0.90f, 1.00f, 0.85f, 0.55f},
+            {17.5f, 0.35f, 0.30f, 0.60f, 1.00f, 0.50f, 0.25f},
+            {19.5f, 0.02f, 0.04f, 0.16f, 0.08f, 0.10f, 0.28f}};
     if (h <= K[0][0])
     {
         for (int i = 0; i < 3; i++)
@@ -1656,7 +1682,8 @@ inline void skyAt(float h, float* top, float* bot)
         }
         return;
     }
-    for (int k = 0; k < 6; k++) if (h <= K[k + 1][0])
+    for (int k = 0; k < 6; k++)
+        if (h <= K[k + 1][0])
         {
             float t = (h - K[k][0]) / (K[k + 1][0] - K[k][0]);
             mix3(&K[k][1], &K[k + 1][1], t, top);
@@ -1669,7 +1696,7 @@ inline void skyAt(float h, float* top, float* bot)
         bot[i] = K[6][4 + i];
     }
 }
-inline void drawPhone(float x, float y, float scale, float glow, const char* l1, const char* l2)
+inline void drawPhone(float x, float y, float scale, float glow, const char *l1, const char *l2)
 {
     glPushMatrix();
     glTranslatef(x, y, 0);
@@ -1683,8 +1710,9 @@ inline void drawPhone(float x, float y, float scale, float glow, const char* l1,
         char tb[16];
         strncpy(tb, l1, 15);
         tb[15] = 0;
-        char* sp = strchr(tb, ' ');
-        if (sp) *sp = 0;     // compact phone: time only
+        char *sp = strchr(tb, ' ');
+        if (sp)
+            *sp = 0; // compact phone: time only
         col(1, 1, 1);
         textC(0, 30, tb, GLUT_BITMAP_HELVETICA_10);
         col(1, 0.9f, 0.4f);
@@ -1702,17 +1730,17 @@ inline void drawPhone(float x, float y, float scale, float glow, const char* l1,
 }
 inline void drawBed(float blanketUp)
 {
-    shadow(205, 134, 200, 12, 0.38);      // blanketUp 0..1 : how much blanket is on the bed
+    shadow(205, 134, 200, 12, 0.38); // blanketUp 0..1 : how much blanket is on the bed
     col(0.45f, 0.28f, 0.15f);
     rect(40, 130, 330, 40);
     rect(40, 130, 16, 190);
-    rect(354, 130, 16, 60);   // frame + headboard
+    rect(354, 130, 16, 60); // frame + headboard
     col(0.92f, 0.92f, 0.95f);
-    rrect(56, 170, 300, 26, 6);                                              // mattress
+    rrect(56, 170, 300, 26, 6); // mattress
     col(1, 1, 1);
-    rrect(66, 196, 85, 26, 10);                                                           // pillow
+    rrect(66, 196, 85, 26, 10); // pillow
 }
-inline void drawBlanket(float x0, float x1, float rise)     // blanket mound
+inline void drawBlanket(float x0, float x1, float rise) // blanket mound
 {
     col(0.3f, 0.45f, 0.75f);
     glBegin(GL_POLYGON);
@@ -1733,29 +1761,30 @@ inline void drawBedroomWall(float hours, float sunAmt)
     float top[3], bot[3];
     skyAt(hours, top, bot);
     col(0.93f, 0.88f, 0.78f);
-    rect(0, 140, W, 460);                       // wall
+    rect(0, 140, W, 460); // wall
     col(0.80f, 0.74f, 0.64f);
-    rect(0, 140, W, 10);                         // skirting
-    rectGrad(0, 0, W, 140, 0.55f, 0.38f, 0.22f, 0.68f, 0.48f, 0.3f);       // floor
+    rect(0, 140, W, 10);                                             // skirting
+    rectGrad(0, 0, W, 140, 0.55f, 0.38f, 0.22f, 0.68f, 0.48f, 0.3f); // floor
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    for (int i = 0; i < 8; i++)                                             // wooden planks: tone variation + staggered joints
+    for (int i = 0; i < 8; i++) // wooden planks: tone variation + staggered joints
     {
         col(0.3f, 0.18f, 0.08f, 0.10f + 0.06f * (i % 3));
         rect(0, i * 17.0f, W, 17);
         col(0.3f, 0.18f, 0.08f, 0.45f);
         line(0, i * 17.0f, W, i * 17.0f, 1);
-        for (int j = 0; j < 7; j++) line(j * 150.0f + (i * 53) % 150, i * 17.0f, j * 150.0f + (i * 53) % 150, i * 17.0f + 17, 1);
+        for (int j = 0; j < 7; j++)
+            line(j * 150.0f + (i * 53) % 150, i * 17.0f, j * 150.0f + (i * 53) % 150, i * 17.0f + 17, 1);
     }
     for (int i = 0; i < 160; i++)
     {
-        col(0.25f, 0.14f, 0.06f, 0.18f);    // wood grain
+        col(0.25f, 0.14f, 0.06f, 0.18f); // wood grain
         float gx = fmodf(i * 97.3f, W), gy = fmodf(i * 31.7f, 138.0f);
         line(gx, gy, gx + 14, gy + 0.6f, 1);
     }
     for (int i = 0; i < 17; i++)
     {
-        col(0.6f, 0.52f, 0.4f, 0.05f);    // wallpaper stripes
+        col(0.6f, 0.52f, 0.4f, 0.05f); // wallpaper stripes
         rect(i * 60.0f, 150, 30, 450);
     }
     glBegin(GL_QUADS);
@@ -1765,7 +1794,7 @@ inline void drawBedroomWall(float hours, float sunAmt)
     col(0, 0, 0, 0.22f);
     glVertex2f(W, H);
     glVertex2f(0, H);
-    glEnd();   // ceiling falloff
+    glEnd(); // ceiling falloff
     glBegin(GL_QUADS);
     col(0, 0, 0, 0.18f);
     glVertex2f(0, 150);
@@ -1783,22 +1812,22 @@ inline void drawBedroomWall(float hours, float sunAmt)
     col(0.35f, 0.6f, 0.3f);
     tri(403, 341, 445, 341, 424, 370);
     col(0.95f, 0.8f, 0.3f);
-    circle(452, 372, 5);   // framed picture
+    circle(452, 372, 5); // framed picture
     // window with sky
     col(0.9f, 0.9f, 0.9f);
     rect(194, 284, 172, 182);
     rectGrad(202, 292, 156, 166, bot[0], bot[1], bot[2], top[0], top[1], top[2]);
     if (hours > 6 && hours < 17)
     {
-        col(1, 0.95f, 0.5f);    // sun in window
+        col(1, 0.95f, 0.5f); // sun in window
         circle(320, 420, 14);
     }
     col(0.9f, 0.9f, 0.9f);
     rect(277, 292, 6, 166);
-    rect(202, 372, 156, 6);                           // frame cross
+    rect(202, 372, 156, 6); // frame cross
     col(0.85f, 0.35f, 0.35f, 0.9f);
     rect(180, 270, 18, 210);
-    rect(362, 270, 18, 210);                // curtains
+    rect(362, 270, 18, 210); // curtains
     if (hours > 6 && hours < 17.5f)
     {
         glEnable(GL_BLEND);
@@ -1836,16 +1865,16 @@ inline void drawBookshelf()
     col(0.45f, 0.3f, 0.17f);
     rect(545, 340, 170, 6);
     rect(545, 400, 170, 6);
-    static const float bc[8][3] = {{0.8f,0.2f,0.2f},{0.2f,0.5f,0.8f},{0.9f,0.7f,0.2f},{0.3f,0.65f,0.4f},{0.55f,0.3f,0.7f},{0.9f,0.5f,0.2f},{0.2f,0.6f,0.65f},{0.7f,0.25f,0.45f}};
+    static const float bc[8][3] = {{0.8f, 0.2f, 0.2f}, {0.2f, 0.5f, 0.8f}, {0.9f, 0.7f, 0.2f}, {0.3f, 0.65f, 0.4f}, {0.55f, 0.3f, 0.7f}, {0.9f, 0.5f, 0.2f}, {0.2f, 0.6f, 0.65f}, {0.7f, 0.25f, 0.45f}};
     for (int i = 0; i < 10; i++)
     {
-        const float* b = bc[i % 8];
+        const float *b = bc[i % 8];
         col(b[0], b[1], b[2]);
         rect(552 + i * 9.5f, 346, 8, 40 + (i * 7) % 12);
     }
     for (int i = 0; i < 8; i++)
     {
-        const float* b = bc[(i + 3) % 8];
+        const float *b = bc[(i + 3) % 8];
         col(b[0], b[1], b[2]);
         rect(600 + i * 10.0f + 20, 406, 9, 30 + (i * 5) % 14);
     }
@@ -1896,10 +1925,10 @@ inline void drawStudyTable(bool monOn, float glowT)
     col(0.4f, 0.26f, 0.14f);
     rect(520, 240, 220, 12);
     rect(528, 140, 12, 100);
-    rect(720, 140, 12, 100);  // desk
+    rect(720, 140, 12, 100); // desk
     col(0.1f, 0.1f, 0.12f);
     rect(610, 252, 14, 20);
-    rect(580, 270, 74, 6);          // monitor stand
+    rect(580, 270, 74, 6); // monitor stand
     col(0.08f, 0.08f, 0.1f);
     rrect(560, 272, 116, 76, 4);
     if (monOn)
@@ -1921,7 +1950,7 @@ inline void drawStudyTable(bool monOn, float glowT)
     col(0.2f, 0.2f, 0.25f);
     rrect(570, 254, 70, 10, 3);
     col(0.7f, 0.7f, 0.75f);
-    rrect(650, 254, 14, 9, 4);   // keyboard, mouse
+    rrect(650, 254, 14, 9, 4); // keyboard, mouse
     col(0.8f, 0.2f, 0.2f);
     rect(690, 252, 36, 8);
     col(0.2f, 0.5f, 0.8f);
@@ -1940,29 +1969,30 @@ inline void drawBedsideTable()
     col(0.85f, 0.7f, 0.3f);
     circle(420, 168, 3);
 }
-inline void drawDigitalClock(float x, float y, const char* t, bool lit)
+inline void drawDigitalClock(float x, float y, const char *t, bool lit)
 {
     col(0.1f, 0.1f, 0.12f);
     rrect(x, y, 40, 20, 4);
-    if (lit) col(1, 0.2f, 0.15f);
-    else col(0.4f, 0.1f, 0.1f);
+    if (lit)
+        col(1, 0.2f, 0.15f);
+    else
+        col(0.4f, 0.1f, 0.1f);
     textC(x + 20, y + 5, t, GLUT_BITMAP_HELVETICA_12);
 }
-
 
 // ============================================================
 //  scenes_a.h - Scene 1 Morning, Scene 2 Bedroom alarm, Scene 3 Sandals
 // ============================================================
-const float PS = 1.3f;     // person scale used for indoor scenes
-const float FY = 95.0f;    // floor y (feet) for indoor scenes
+const float PS = 1.3f;  // person scale used for indoor scenes
+const float FY = 95.0f; // floor y (feet) for indoor scenes
 
 // ---------------- SCENE 1 : sunrise ----------------
-inline void drawSunrise(float k)                         // k: 0 night .. 1 day
+inline void drawSunrise(float k) // k: 0 night .. 1 day
 {
     float hour = lerpf(4.6f, 7.0f, k), top[3], bot[3];
     skyAt(hour, top, bot);
     rectGrad(0, 0, W, H, bot[0], bot[1], bot[2], top[0], top[1], top[2]);
-    float star = clampf(1 - k * 2.2f, 0, 1);               // stars fade as the sun rises
+    float star = clampf(1 - k * 2.2f, 0, 1); // stars fade as the sun rises
     if (star > 0)
     {
         glEnable(GL_BLEND);
@@ -1976,7 +2006,7 @@ inline void drawSunrise(float k)                         // k: 0 night .. 1 day
         }
         glEnd();
     }
-    float sy = lerpf(110, 330, prog(k, 0.15f, 1.0f)), sx = 300 + 40 * k;   // the rising sun
+    float sy = lerpf(110, 330, prog(k, 0.15f, 1.0f)), sx = 300 + 40 * k; // the rising sun
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     for (int i = 4; i >= 1; i--)
@@ -1986,7 +2016,7 @@ inline void drawSunrise(float k)                         // k: 0 night .. 1 day
     }
     col(1, 0.93f, 0.55f);
     circle(sx, sy, 48, 40);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE);                                                    // soft god-rays
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE); // soft god-rays
     for (int i = 0; i < 9; i++)
     {
         float a = rad(-5 + i * 22.0f + 4 * sinf(gClock * 0.3f + i));
@@ -2010,13 +2040,15 @@ inline void drawCityLayer(float tint, float scroll)
         col(0.45f * tint + 0.1f, 0.5f * tint + 0.1f, 0.62f * tint + 0.1f);
         rect(x, 120, 70, h);
         col(1, 0.9f, 0.5f, 0.5f * tint);
-        for (int w = 0; w < 3; w++) rect(x + 10 + w * 20, 150 + (i % 3) * 25.0f, 8, 10);
+        for (int w = 0; w < 3; w++)
+            rect(x + 10 + w * 20, 150 + (i % 3) * 25.0f, 8, 10);
     }
     drawMosque(470, 118, 0.9f, tint);
     for (int i = 0; i < 5; i++)
     {
         float x = 20 + i * 190.0f;
-        if (i == 3) continue;   // small houses (house 3 = student's)
+        if (i == 3)
+            continue; // small houses (house 3 = student's)
         col(0.75f * tint, 0.45f * tint, 0.35f * tint);
         rect(x, 100, 120, 70);
         col(0.5f * tint, 0.2f * tint, 0.2f * tint);
@@ -2036,7 +2068,8 @@ inline void sceneMorning()
     glTranslatef(-735, -335, 0);
     drawSunrise(prog(k, 0, 1));
     float tint = lerpf(0.4f, 1.0f, prog(k, 0.1f, 0.9f));
-    for (int i = 0; i < 4; i++) drawCloud(fmodf(gClock * (8 + i * 3) + i * 280, 1200) - 120, 430 + i * 38 - (i % 2) * 60, 1.0f + 0.3f * (i % 2), 0.6f + 0.3f * k);
+    for (int i = 0; i < 4; i++)
+        drawCloud(fmodf(gClock * (8 + i * 3) + i * 280, 1200) - 120, 430 + i * 38 - (i % 2) * 60, 1.0f + 0.3f * (i % 2), 0.6f + 0.3f * k);
     for (int i = 0; i < 4; i++)
     {
         float bx = fmodf(gClock * 55 + i * 150, 1200) - 100;
@@ -2057,7 +2090,7 @@ inline void sceneMorning()
     rect(700, 322, 60, 4);
     col(1, 0.9f, 0.5f);
     rect(650, 130, 45, 50);
-    rectGrad(0, 0, W, 100, 0.25f * tint, 0.45f * tint, 0.2f * tint, 0.3f * tint, 0.6f * tint, 0.25f * tint);   // grass
+    rectGrad(0, 0, W, 100, 0.25f * tint, 0.45f * tint, 0.2f * tint, 0.3f * tint, 0.6f * tint, 0.25f * tint); // grass
     glEnable(GL_BLEND);
     for (int i = 0; i < 90; i++)
     {
@@ -2066,9 +2099,10 @@ inline void sceneMorning()
         line(gx, gy, gx + 2 * sinf(gClock + i), gy + 7, 1.2f);
     }
     col(0.35f * tint, 0.35f * tint, 0.38f * tint);
-    rect(0, 0, W, 38);                                               // road
+    rect(0, 0, W, 38); // road
     col(1, 1, 1, 0.7f);
-    for (int i = 0; i < 10; i++) rect(i * 110.0f + 10, 17, 55, 4);
+    for (int i = 0; i < 10; i++)
+        rect(i * 110.0f + 10, 17, 55, 4);
     drawTree(80, 90, 1.1f, 2 * sinf(gClock), 0.55f * tint + 0.1f);
     drawTree(560, 90, 0.9f, 2 * sinf(gClock + 1), 0.55f * tint + 0.1f);
     drawTree(940, 90, 1.2f, 2 * sinf(gClock + 2), 0.55f * tint + 0.1f);
@@ -2117,7 +2151,8 @@ inline void sceneBedroom()
         float g = prog(gT, 2, 2.6f);
         drawPhone(402 + shake, 236, 0.85f, g, "7:00 AM", "Wake Up!");
     }
-    else drawPhone(402, 236, 0.85f, 0, "", "");
+    else
+        drawPhone(402, 236, 0.85f, 0, "", "");
     if (ringing)
     {
         ringWaves(402, 270, gT);
@@ -2126,7 +2161,7 @@ inline void sceneBedroom()
     Look L = mainLook();
     Pose p = newPose();
     p.barefoot = true;
-    if (gT < 10.5f)                                      // ---- lying in bed under the blanket ----
+    if (gT < 10.5f) // ---- lying in bed under the blanket ----
     {
         float breath = sinf(gClock * 1.6f) * 2;
         float eyes = prog(gT, 6.2f, 8.2f) * 0.55f;
@@ -2143,7 +2178,7 @@ inline void sceneBedroom()
         if (gT > 8)
         {
             float m = sinf(prog(gT, 8, 10.4f) * PI);
-            col(L.skin[0], L.skin[1], L.skin[2]);   // hand comes out
+            col(L.skin[0], L.skin[1], L.skin[2]); // hand comes out
             circle(150 + 40 * m, 236 + 6 * m, 9);
             col(L.shirt[0], L.shirt[1], L.shirt[2]);
             ellipse(125 + 20 * m, 226, 24, 10);
@@ -2156,7 +2191,7 @@ inline void sceneBedroom()
             text(190 + 30 * zz, 310 + 40 * zz, "z", GLUT_BITMAP_HELVETICA_18);
         }
     }
-    else                                                 // ---- sits up, stretches, stands, walks off ----
+    else // ---- sits up, stretches, stands, walks off ----
     {
         drawBlanket(86, 290, 8);
         float sitUp = prog(gT, 10.5f, 11.5f), slide = prog(gT, 11.5f, 12.5f), stretch = prog(gT, 12.6f, 13.6f) * (1 - prog(gT, 14.6f, 15.3f));
@@ -2191,7 +2226,7 @@ inline void sceneBedroom()
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     float dk = 0.35f * (1 - prog(gT, 6, 12));
-    overlay(0.05f, 0.05f, 0.2f, dk);     // room looks sleepy-dim at first
+    overlay(0.05f, 0.05f, 0.2f, dk); // room looks sleepy-dim at first
 }
 
 // ---------------- SCENE 3 : wearing sandals ----------------
@@ -2214,8 +2249,10 @@ inline void sceneSandals()
     drawClock(500, 480, 34, 7.2f);
     drawPhone(402, 236, 0.85f, 0, "", "");
     drawDigitalClock(410, 236, "7:12", true);
-    if (gT < 5.4f) drawSandalOnFloor(640, FY - 28);
-    if (gT < 7.4f) drawSandalOnFloor(600, FY - 12);
+    if (gT < 5.4f)
+        drawSandalOnFloor(640, FY - 28);
+    if (gT < 7.4f)
+        drawSandalOnFloor(600, FY - 12);
     Look L = mainLook();
     float walkIn = prog(gT, 0, 3.0f), bend = prog(gT, 3.0f, 4.2f) * (1 - prog(gT, 8.0f, 9.0f)), walkOut = prog(gT, 9.0f, 10.0f);
     float x = lerpf(420, 560, walkIn);
@@ -2223,7 +2260,8 @@ inline void sceneSandals()
     Pose p = newPose();
     p.barefoot = true;
     p.eyes = 0.8f;
-    if (walkIn < 1 || walkOut > 0) p = walkPose(x * 0.07f, 0.9f);
+    if (walkIn < 1 || walkOut > 0)
+        p = walkPose(x * 0.07f, 0.9f);
     p.barefoot = true;
     if (bend > 0 && walkOut == 0)
     {
@@ -2235,14 +2273,14 @@ inline void sceneSandals()
         p.headTilt = 10;
         if (gT > 4.6f && gT < 6.2f)
         {
-            float u = sinf(prog(gT, 4.6f, 6.2f) * PI);    // lifts right foot
+            float u = sinf(prog(gT, 4.6f, 6.2f) * PI); // lifts right foot
             p.thighR = 8 + 35 * u;
             p.kneeR = 70 * u;
             p.armR = 40 * u;
         }
         if (gT > 6.4f && gT < 8.0f)
         {
-            float u = sinf(prog(gT, 6.4f, 8.0f) * PI);    // lifts left foot
+            float u = sinf(prog(gT, 6.4f, 8.0f) * PI); // lifts left foot
             p.thighL = 8 + 35 * u;
             p.kneeL = 70 * u;
             p.armL = 40 * u;
@@ -2250,7 +2288,8 @@ inline void sceneSandals()
     }
     p.sandalOn[1] = gT > 5.4f;
     p.sandalOn[0] = gT > 7.4f;
-    if (p.sandalOn[0] && p.sandalOn[1]) p.barefoot = false;
+    if (p.sandalOn[0] && p.sandalOn[1])
+        p.barefoot = false;
     drawPerson(x, FY, PS, 1, p, L);
     if (gT > 5.3f && gT < 5.9f)
     {
@@ -2259,12 +2298,11 @@ inline void sceneSandals()
     }
 }
 
-
 // ============================================================
 //  scenes_b.h - Scene 4 Washroom (brushing teeth), Scene 5 Packing the bag
 // ============================================================
 // forward kinematics helper: where is the hand? (shoulder at sx,sy, scale s)
-inline void handPos(float sx, float sy, float s, float a, float f, float* hx, float* hy)
+inline void handPos(float sx, float sy, float s, float a, float f, float *hx, float *hy)
 {
     float ex = sx + s * 28 * sinf(rad(a)), ey = sy - s * 28 * cosf(rad(a));
     *hx = ex + s * 29 * sinf(rad(a + f));
@@ -2273,7 +2311,8 @@ inline void handPos(float sx, float sy, float s, float a, float f, float* hx, fl
 inline void drawFoam(float x, float y, float amount, float s)
 {
     col(1, 1, 1);
-    for (int i = 0; i < (int)(amount * 9); i++) circle(x + (i % 4) * 4.0f * s - 3 * s, y - (i / 4) * 3.5f * s + 2 * s, (2.5f + (i % 3)) * s, 10);
+    for (int i = 0; i < (int)(amount * 9); i++)
+        circle(x + (i % 4) * 4.0f * s - 3 * s, y - (i / 4) * 3.5f * s + 2 * s, (2.5f + (i % 3)) * s, 10);
 }
 inline void drawToothpaste(float x, float y, float rot)
 {
@@ -2293,11 +2332,14 @@ inline void drawWashroomBg(float waterOn)
     col(0.8f, 0.92f, 0.95f);
     rect(0, 120, W, 480);
     col(0.65f, 0.8f, 0.85f);
-    for (int i = 0; i < 25; i++) line(i * 42.0f, 120, i * 42.0f, H, 1);
-    for (int j = 0; j < 12; j++) line(0, 120 + j * 42.0f, W, 120 + j * 42.0f, 1);
+    for (int i = 0; i < 25; i++)
+        line(i * 42.0f, 120, i * 42.0f, H, 1);
+    for (int j = 0; j < 12; j++)
+        line(0, 120 + j * 42.0f, W, 120 + j * 42.0f, 1);
     rectGrad(0, 0, W, 120, 0.55f, 0.58f, 0.62f, 0.7f, 0.72f, 0.75f);
     col(0.4f, 0.4f, 0.45f);
-    for (int i = 0; i < 25; i++) line(i * 42.0f, 0, i * 42.0f + 20, 120, 1);
+    for (int i = 0; i < 25; i++)
+        line(i * 42.0f, 0, i * 42.0f + 20, 120, 1);
     // door (left)
     col(0.4f, 0.25f, 0.12f);
     rect(20, 120, 100, 330);
@@ -2310,7 +2352,7 @@ inline void drawWashroomBg(float waterOn)
     col(0.9f, 0.3f, 0.3f);
     rect(738, 340, 54, 84);
     col(0.8f, 0.2f, 0.2f);
-    rect(738, 340, 54, 8);              // towel on a rail
+    rect(738, 340, 54, 8); // towel on a rail
     col(0.5f, 0.35f, 0.2f);
     rect(830, 380, 120, 6);
     col(0.3f, 0.6f, 0.9f);
@@ -2318,7 +2360,7 @@ inline void drawWashroomBg(float waterOn)
     col(0.9f, 0.7f, 0.2f);
     rrect(864, 386, 14, 26, 4);
     col(0.4f, 0.8f, 0.5f);
-    rrect(886, 386, 18, 30, 4);   // shelf + bottles
+    rrect(886, 386, 18, 30, 4); // shelf + bottles
     // mirror
     col(0.55f, 0.55f, 0.6f);
     rrect(488, 338, 184, 190, 8);
@@ -2370,7 +2412,8 @@ inline void sceneWashroom()
         rect(645, 297, 5, 8);
     }
     bool tubeUp = gT > 4.0f && gT < 5.8f;
-    if (!tubeUp) drawToothpaste(676, 262, 0);
+    if (!tubeUp)
+        drawToothpaste(676, 262, 0);
     float hx, hy;
     if (walkIn < 1 || walkOut > 0)
     {
@@ -2396,13 +2439,13 @@ inline void sceneWashroom()
     }
     else if (gT < 5.9f)
     {
-        p.armR = 70;    // paste on brush
+        p.armR = 70; // paste on brush
         p.foreR = 100;
         p.propR = 1;
         p.armL = 40 * sinf(prog(gT, 4.0f, 4.6f) * PI);
         p.foreL = 60;
     }
-    else if (gT < 10.3f)                                  // brushing: hand moves left-right
+    else if (gT < 10.3f) // brushing: hand moves left-right
     {
         float wob = sinf(gClock * 16);
         p.armR = 70 + 5 * wob;
@@ -2414,7 +2457,7 @@ inline void sceneWashroom()
     }
     else if (gT < 11.3f)
     {
-        p.armR = 68;    // looks at himself, smiles
+        p.armR = 68; // looks at himself, smiles
         p.foreR = 100;
         p.propR = 1;
         p.mouth = 0;
@@ -2435,7 +2478,7 @@ inline void sceneWashroom()
     else
     {
         float r = prog(gT, 13.0f, 13.4f);
-        p.armR = lerpf(0, 85, sinf(r * PI) );
+        p.armR = lerpf(0, 85, sinf(r * PI));
         p.foreR = 5;
         p.propR = (gT < 13.5f) ? 1 : 0;
         p.mouth = 0;
@@ -2488,14 +2531,14 @@ inline void sceneWashroom()
     glDisable(GL_SCISSOR_TEST);
     glEnable(GL_BLEND);
     col(1, 1, 1, 0.18f);
-    quad(520, 346, 550, 346, 600, 520, 570, 520);   // mirror shine
+    quad(520, 346, 550, 346, 600, 520, 570, 520); // mirror shine
     glEnable(GL_BLEND);
     col(0.3f, 0.3f, 0.35f);
     text(540, 540, "MIRROR", GLUT_BITMAP_HELVETICA_10);
 }
 
 // ---------------- SCENE 5 : packing the bag ----------------
-inline void drawBackpack(float x, float y, float s, float flap)     // flap 0 closed .. 1 open
+inline void drawBackpack(float x, float y, float s, float flap) // flap 0 closed .. 1 open
 {
     glPushMatrix();
     glTranslatef(x, y, 0);
@@ -2530,33 +2573,33 @@ inline void sceneP5Item(int i, float x, float y, float s)
     case 0:
         col(0.2f, 0.5f, 0.8f);
         rect(-14, 0, 28, 6);
-        break;                  // book 1
+        break; // book 1
     case 1:
         col(0.85f, 0.7f, 0.2f);
         rect(-14, 0, 26, 6);
-        break;                 // book 2
+        break; // book 2
     case 2:
         col(0.3f, 0.7f, 0.4f);
         rect(-12, 0, 24, 5);
         col(1, 1, 1);
         rect(-10, 1, 18, 3);
-        break;   // notebook
+        break; // notebook
     case 3:
         col(0.6f, 0.6f, 0.65f);
         rect(-20, 0, 40, 4);
         col(0.25f, 0.25f, 0.3f);
         quad(-18, 4, 18, 4, 14, 26, -14, 26);
-        break;  // laptop
+        break; // laptop
     case 4:
         col(0.1f, 0.1f, 0.6f);
         rect(-12, 0, 24, 3);
-        break;                  // pen
+        break; // pen
     case 5:
         col(0.5f, 0.8f, 1, 0.9f);
         rrect(-6, 0, 12, 30, 3);
         col(0.1f, 0.4f, 0.8f);
         rect(-4, 30, 8, 4);
-        break;          // water bottle
+        break; // water bottle
     }
     glPopMatrix();
 }
@@ -2577,7 +2620,8 @@ inline void scenePacking()
     col(1, 0.95f, 0.6f);
     textC(500, 523, "8:00 AM", GLUT_BITMAP_HELVETICA_18);
     bool phoneOnTable = gT < 8.0f;
-    if (phoneOnTable) drawPhone(402, 236, 0.85f, 0, "", "");
+    if (phoneOnTable)
+        drawPhone(402, 236, 0.85f, 0, "", "");
     drawDigitalClock(428, 236, "8:00", true);
     // items on desk start positions
     static const float ix[6] = {600, 628, 655, 690, 715, 540}, iy[6] = {252, 252, 252, 252, 252, 252};
@@ -2588,19 +2632,23 @@ inline void scenePacking()
     p.sandalOn[0] = p.sandalOn[1] = true;
     float flap = prog(gT, 1.4f, 2.2f) * (1 - prog(gT, 6.4f, 7.0f));
     bool bagOnFloor = gT < 10.0f;
-    if (bagOnFloor) drawBackpack(BX, BY, 1.1f, flap);
+    if (bagOnFloor)
+        drawBackpack(BX, BY, 1.1f, flap);
     float enter = prog(gT, 0, 1.6f);
     float x = lerpf(930, 480, enter);
     int face = (gT < 1.7f) ? -1 : 1;
     float swing = 0;
-    if (gT >= 7.2f && gT < 9.8f)                           // goes to bedside table for the phone and back
+    if (gT >= 7.2f && gT < 9.8f) // goes to bedside table for the phone and back
     {
         float r = (gT < 8.4f) ? prog(gT, 7.2f, 8.2f) : 1 - prog(gT, 8.6f, 9.8f);
         x = lerpf(480, 345, r);
         face = (gT < 8.5f) ? -1 : 1;
-        if (gT >= 8.5f) face = 1;
-        if (gT < 8.5f) face = -1;
-        if (gT > 8.4f && gT < 8.6f) face = 1;
+        if (gT >= 8.5f)
+            face = 1;
+        if (gT < 8.5f)
+            face = -1;
+        if (gT > 8.4f && gT < 8.6f)
+            face = 1;
     }
     if (gT >= 10.0f)
     {
@@ -2613,9 +2661,11 @@ inline void scenePacking()
         p = walkPose(x * 0.075f, 0.9f);
     }
     p.sandalOn[0] = p.sandalOn[1] = true;
-    if (gT >= 10.0f) p.pack = true;
+    if (gT >= 10.0f)
+        p.pack = true;
     // arm work while packing items
-    for (int i = 0; i < 6; i++) if (gT >= t0[i] && gT < t0[i] + 0.8f)
+    for (int i = 0; i < 6; i++)
+        if (gT >= t0[i] && gT < t0[i] + 0.8f)
         {
             float u = lin(gT, t0[i], t0[i] + 0.8f);
             float a = 70 + 20 * sinf(u * PI);
@@ -2626,18 +2676,22 @@ inline void scenePacking()
             float px = lerpf(ix[i], BX, prog(u, 0.2f, 1.0f)), py = lerpf(iy[i], BY + 90, prog(u, 0.2f, 1.0f)) + 60 * sinf(u * PI);
             sceneP5Item(i, px, py, 1.3f);
         }
-    for (int i = 0; i < 6; i++) if (gT < t0[i]) sceneP5Item(i, ix[i], iy[i], 1.3f);
-    if (gT >= 8.4f && gT < 10.0f) p.propR = 5;                                    // holding the phone
+    for (int i = 0; i < 6; i++)
+        if (gT < t0[i])
+            sceneP5Item(i, ix[i], iy[i], 1.3f);
+    if (gT >= 8.4f && gT < 10.0f)
+        p.propR = 5; // holding the phone
     if (gT >= 10.0f && gT < 10.9f)
     {
-        p.armR = 150 * sinf(prog(gT, 10.0f, 10.9f) * PI) + 10;    // swings bag on
+        p.armR = 150 * sinf(prog(gT, 10.0f, 10.9f) * PI) + 10; // swings bag on
         p.foreR = 20;
         p.lean = 5;
     }
-    if (gT >= 10.2f && gT < 11.0f) p.pack = true;
+    if (gT >= 10.2f && gT < 11.0f)
+        p.pack = true;
     if (gT >= 10.4f && gT < 11.0f)
     {
-        p.armR = 60;    // checks appearance / adjusts collar
+        p.armR = 60; // checks appearance / adjusts collar
         p.foreR = 120;
         p.eyes = 1;
         p.mouth = 0;
@@ -2651,7 +2705,6 @@ inline void scenePacking()
         text(x - 10, 400, "Looking good!", GLUT_BITMAP_HELVETICA_12);
     }
 }
-
 
 // ============================================================
 //  rickshaw.h - Bangladeshi rickshaw, street background, vehicles
@@ -2715,18 +2768,18 @@ inline void drawRickshaw(float x, float y, float wheelAng, float pedal, int pass
         col(1, 0.3f, 0.4f);
     }
     col(0.6f, 0.15f, 0.4f);
-    rect(-32, 66, 86, 8);                                    // seat
+    rect(-32, 66, 86, 8); // seat
     col(0.9f, 0.4f, 0.1f);
-    rect(-34, 66, 7, 48);                                     // back panel
+    rect(-34, 66, 7, 48); // back panel
     col(1, 0.9f, 0.3f);
     circle(-30, 90, 3, 8);
     circle(-30, 104, 3, 8);
     // hood (folding canopy) striped fan
-    const float hc[4][3] = {{0.9f,0.15f,0.15f},{1,0.85f,0.15f},{0.15f,0.65f,0.3f},{0.15f,0.45f,0.9f}};
+    const float hc[4][3] = {{0.9f, 0.15f, 0.15f}, {1, 0.85f, 0.15f}, {0.15f, 0.65f, 0.3f}, {0.15f, 0.45f, 0.9f}};
     for (int i = 0; i < 8; i++)
     {
         float a0 = rad(i * 22.5f), a1 = rad((i + 1) * 22.5f);
-        const float* c = hc[i % 4];
+        const float *c = hc[i % 4];
         col(c[0], c[1], c[2]);
         glBegin(GL_TRIANGLES);
         glVertex2f(-6, 106);
@@ -2739,7 +2792,7 @@ inline void drawRickshaw(float x, float y, float wheelAng, float pedal, int pass
     line(-6 + 78 * cosf(rad(0)), 106, -6 + 78 * cosf(rad(0)), 70, 2);
     for (int i = 0; i < 8; i++)
     {
-        col(i % 2 ? 1 : 0.9f, i % 2 ? 0.5f : 0.9f, 0.2f);    // tassels
+        col(i % 2 ? 1 : 0.9f, i % 2 ? 0.5f : 0.9f, 0.2f); // tassels
         float tx = -4 + i * 9.5f;
         tri(tx, 106, tx + 6, 106, tx + 3, 97);
     }
@@ -2759,8 +2812,8 @@ inline void drawRickshaw(float x, float y, float wheelAng, float pedal, int pass
         p.foreR = p.foreL = 30;
         p.lean = 8;
         p.mouth = 3;
-        const float DS = 0.9f, HX = 108, HY = 96, L1 = 40 * DS, L2 = 38 * DS;      // hip joint (rickshaw coords) and leg lengths
-        for (int leg = 0; leg < 2; leg++)                                         // two-bone IK: each foot follows its pedal exactly
+        const float DS = 0.9f, HX = 108, HY = 96, L1 = 40 * DS, L2 = 38 * DS; // hip joint (rickshaw coords) and leg lengths
+        for (int leg = 0; leg < 2; leg++)                                     // two-bone IK: each foot follows its pedal exactly
         {
             float a = rad(pedal + (leg ? 180.0f : 0.0f));
             float tx = 100 + 16 * sinf(a), ty = 40 - 16 * cosf(a) + 5, dx = tx - HX, dy = ty - HY, d = sqrtf(dx * dx + dy * dy);
@@ -2850,7 +2903,8 @@ inline void drawBus(float x, float y, float s, bool flip)
     col(0.15f, 0.15f, 0.18f);
     rect(0, 18, 230, 6);
     col(0.7f, 0.88f, 1);
-    for (int i = 0; i < 6; i++) rrect(14 + i * 33.0f, 58, 26, 26, 3);
+    for (int i = 0; i < 6; i++)
+        rrect(14 + i * 33.0f, 58, 26, 26, 3);
     col(0.7f, 0.88f, 1);
     rrect(205, 56, 22, 32, 3);
     col(1, 1, 1);
@@ -2868,8 +2922,8 @@ inline void drawBus(float x, float y, float s, bool flip)
 // ---------- street ----------
 inline void drawShop(float x, int i, float tint)
 {
-    static const char* nm[6] = {"TEA STALL", "BOOKS", "PHARMACY", "GROCERY", "BAKERY", "MOBILE"};
-    static const float ac[6][3] = {{0.9f,0.2f,0.2f},{0.2f,0.5f,0.9f},{0.2f,0.7f,0.4f},{0.95f,0.7f,0.1f},{0.8f,0.3f,0.7f},{0.1f,0.7f,0.8f}};
+    static const char *nm[6] = {"TEA STALL", "BOOKS", "PHARMACY", "GROCERY", "BAKERY", "MOBILE"};
+    static const float ac[6][3] = {{0.9f, 0.2f, 0.2f}, {0.2f, 0.5f, 0.9f}, {0.2f, 0.7f, 0.4f}, {0.95f, 0.7f, 0.1f}, {0.8f, 0.3f, 0.7f}, {0.1f, 0.7f, 0.8f}};
     int k = ((i % 6) + 6) % 6;
     col(0.85f * tint, 0.82f * tint, 0.7f * tint);
     rect(x, 125, 150, 150);
@@ -2889,9 +2943,10 @@ inline void drawShop(float x, int i, float tint)
     col(0.15f, 0.1f, 0.1f);
     textC(x + 75, 232, nm[k], GLUT_BITMAP_HELVETICA_12);
     col(0.6f * tint, 0.7f * tint, 0.8f * tint);
-    for (int w = 0; w < 3; w++) rect(x + 15 + w * 42.0f, 252, 30, 18);
+    for (int w = 0; w < 3; w++)
+        rect(x + 15 + w * 42.0f, 252, 30, 18);
 }
-inline void drawHome(float x, float tint)            // student's home on the street
+inline void drawHome(float x, float tint) // student's home on the street
 {
     col(0.95f * tint, 0.8f * tint, 0.5f * tint);
     rect(x, 125, 240, 190);
@@ -2910,7 +2965,7 @@ inline void drawHome(float x, float tint)            // student's home on the st
     rect(x + 197, 190, 4, 50);
     text(x + 82, 300, "HOME", GLUT_BITMAP_HELVETICA_12);
 }
-inline void drawGate(float x, float tint)            // university entrance gate (centre x)
+inline void drawGate(float x, float tint) // university entrance gate (centre x)
 {
     (void)tint;
     shadow(x, 118, 190, 9, 0.3f);
@@ -2942,7 +2997,8 @@ inline void drawStreet(float cam, float hours, float gateX, float homeX)
     skyAt(hours, top, bot);
     rectGrad(0, 120, W, H - 120, bot[0], bot[1], bot[2], top[0], top[1], top[2]);
     float tint = (hours > 15.5f) ? 0.9f : 1.0f;
-    if (hours > 16.5f) tint = 0.8f;
+    if (hours > 16.5f)
+        tint = 0.8f;
     // far skyline (parallax 0.1) and mid buildings (0.4)
     float c1 = cam * 0.1f;
     for (int i = -1; i < 16; i++)
@@ -2959,10 +3015,13 @@ inline void drawStreet(float cam, float hours, float gateX, float homeX)
         float x = i * 150.0f - fmodf(c2, 150.0f);
         float h = 140 + (abs(id) * 53 % 100);
         col(0.7f * tint, 0.55f * tint, 0.5f * tint);
-        if (id % 2) col(0.6f * tint, 0.65f * tint, 0.55f * tint);
+        if (id % 2)
+            col(0.6f * tint, 0.65f * tint, 0.55f * tint);
         rect(x, 125, 140, h + 100);
         col(0.4f, 0.55f, 0.7f);
-        for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) rect(x + 15 + a * 40.0f, 260 + b * 38.0f, 22, 24);
+        for (int a = 0; a < 3; a++)
+            for (int b = 0; b < 3; b++)
+                rect(x + 15 + a * 40.0f, 260 + b * 38.0f, 22, 24);
     }
     glEnable(GL_BLEND);
     glBegin(GL_QUADS);
@@ -2972,7 +3031,7 @@ inline void drawStreet(float cam, float hours, float gateX, float homeX)
     col(1, 0.97f, 0.9f, 0.34f);
     glVertex2f(W, 125);
     glVertex2f(0, 125);
-    glEnd();   // atmospheric haze
+    glEnd(); // atmospheric haze
     // ground: footpath + road
     col(0.7f * tint, 0.7f * tint, 0.68f * tint);
     rect(0, 95, W, 30);
@@ -2980,7 +3039,7 @@ inline void drawStreet(float cam, float hours, float gateX, float homeX)
     rect(0, 0, W, 95);
     for (int i = 0; i < 260; i++)
     {
-        float v = 0.18f + 0.25f * ((i * 37) % 10) / 10.0f;    // asphalt speckle
+        float v = 0.18f + 0.25f * ((i * 37) % 10) / 10.0f; // asphalt speckle
         col(v, v, v + 0.02f, 0.5f);
         glPointSize(1.5f);
         glBegin(GL_POINTS);
@@ -2996,32 +3055,39 @@ inline void drawStreet(float cam, float hours, float gateX, float homeX)
     glVertex2f(0, 0);
     glEnd();
     col(0.9f, 0.9f, 0.9f);
-    for (int i = -1; i < 12; i++) rect(i * 130.0f - fmodf(cam, 130.0f), 46, 60, 4);
+    for (int i = -1; i < 12; i++)
+        rect(i * 130.0f - fmodf(cam, 130.0f), 46, 60, 4);
     // near layer (parallax 1.0): shops, trees, poles
     for (int i = 0; i < 30; i++)
     {
         float wx = 330 + i * 160.0f, sx = wx - cam;
-        if (sx < -170 || sx > W + 10) continue;
-        if (fabsf(wx - gateX) < 230 || fabsf(wx - homeX) < 170) continue;
+        if (sx < -170 || sx > W + 10)
+            continue;
+        if (fabsf(wx - gateX) < 230 || fabsf(wx - homeX) < 170)
+            continue;
         drawShop(sx, i, tint);
     }
     for (int i = 0; i < 20; i++)
     {
         float sx = 280 + i * 330.0f - cam;
-        if (sx < -50 || sx > W + 50) continue;
+        if (sx < -50 || sx > W + 50)
+            continue;
         drawTree(sx, 100, 0.85f, 2 * sinf(gClock + i));
     }
     for (int i = 0; i < 20; i++)
     {
         float sx = 480 + i * 400.0f - cam;
-        if (sx < -20 || sx > W + 20) continue;
+        if (sx < -20 || sx > W + 20)
+            continue;
         col(0.3f, 0.25f, 0.2f);
         rect(sx, 100, 6, 220);
         rect(sx - 20, 300, 46, 5);
         line(sx - 400, 292, sx, 300, 1);
     }
-    if (homeX > -300 && homeX - cam > -300 && homeX - cam < W + 50) drawHome(homeX - cam, tint);
-    if (gateX - cam > -300 && gateX - cam < W + 300) drawGate(gateX - cam, tint);
+    if (homeX > -300 && homeX - cam > -300 && homeX - cam < W + 50)
+        drawHome(homeX - cam, tint);
+    if (gateX - cam > -300 && gateX - cam < W + 300)
+        drawGate(gateX - cam, tint);
 }
 inline void drawPedestrian(float x, float y, float s, int id, float spd)
 {
@@ -3032,11 +3098,10 @@ inline void drawPedestrian(float x, float y, float s, int id, float spd)
     drawPerson(x, y, s, spd >= 0 ? 1 : -1, p, L);
 }
 
-
 // street traffic drawn in front of the scrolling street
 inline void drawTraffic(float rick)
 {
-    float ox = 1300 - fmodf(gClock * 150, 1700.0f);                     // oncoming rickshaw (mirrored)
+    float ox = 1300 - fmodf(gClock * 150, 1700.0f); // oncoming rickshaw (mirrored)
     glPushMatrix();
     glTranslatef(ox, 0, 0);
     glScalef(-1, 1, 1);
@@ -3066,7 +3131,7 @@ inline void sceneRickshaw()
     float whAng = -(wx - 380) / 32.0f * 57.3f, pedal = (wx - 380) * 2.4f;
     bool boarded = gT >= 3.4f;
     drawRickshaw(wx - cam, 15, whAng, pedal, boarded ? 1 : 0, true, 1.0f, 0);
-    if (!boarded)                                           // student walks out of the house and steps up
+    if (!boarded) // student walks out of the house and steps up
     {
         float w = prog(gT, 0.4f, 3.0f), up = prog(gT, 3.0f, 3.4f);
         float x = lerpf(168, 392, w) - cam, y = lerpf(105, 62, prog(gT, 0.4f, 1.6f)) + 24 * up;
@@ -3083,7 +3148,7 @@ inline void sceneRickshaw()
     }
     if (gT > 3.6f && gT < 4.6f)
     {
-        col(0.2f, 0.2f, 0.2f);    // "let's go"
+        col(0.2f, 0.2f, 0.2f); // "let's go"
         text(wx - cam + 100, 270, "Chalo, mama!", GLUT_BITMAP_HELVETICA_12);
     }
     drawTraffic(wx);
@@ -3118,9 +3183,12 @@ inline void drawBuilding10(float x, float y, float w, float fh, int highlight, f
         for (int k = 0; k < 6; k++)
         {
             float wx0 = x + 8 + k * (w - 16) / 6.0f;
-            if (hl) col(1, 0.95f, 0.5f);
-            else if ((f * 7 + k * 3) % 5 == 0) col(1, 0.9f, 0.55f);
-            else col(0.55f * tint, 0.75f * tint, 0.95f * tint);
+            if (hl)
+                col(1, 0.95f, 0.5f);
+            else if ((f * 7 + k * 3) % 5 == 0)
+                col(1, 0.9f, 0.55f);
+            else
+                col(0.55f * tint, 0.75f * tint, 0.95f * tint);
             rect(wx0, fy + 4, (w - 16) / 6.0f - 5, fh - 11);
         }
         col(0.9f * tint, 0.85f * tint, 0.75f * tint);
@@ -3143,7 +3211,8 @@ inline void sceneCampus()
     glScalef(zoom, zoom, 1);
     glTranslatef(-800, -250, 0);
     rectGrad(0, 100, W, 500, bot[0], bot[1], bot[2], top[0], top[1], top[2]);
-    for (int i = 0; i < 3; i++) drawCloud(fmodf(gClock * (6 + i * 2) + i * 400, 1200) - 100, 500 - i * 30, 1.0f, 0.8f);
+    for (int i = 0; i < 3; i++)
+        drawCloud(fmodf(gClock * (6 + i * 2) + i * 400, 1200) - 100, 500 - i * 30, 1.0f, 0.8f);
     // background campus buildings
     col(0.75f, 0.6f, 0.5f);
     rect(560, 130, 120, 120);
@@ -3175,7 +3244,8 @@ inline void sceneCampus()
     col(0.72f, 0.72f, 0.7f);
     rect(0, 78, W, 26);
     col(0.9f, 0.9f, 0.9f);
-    for (int i = 0; i < 9; i++) rect(i * 130.0f - fmodf(gClock * 20, 130.0f), 38, 60, 4);
+    for (int i = 0; i < 9; i++)
+        rect(i * 130.0f - fmodf(gClock * 20, 130.0f), 38, 60, 4);
     drawTree(110, 118, 1.0f, 2 * sinf(gClock));
     drawTree(660, 118, 0.8f, 2 * sinf(gClock + 1));
     drawTree(960, 110, 1.0f, 2 * sinf(gClock + 2));
@@ -3193,7 +3263,8 @@ inline void sceneCampus()
     {
         float dir = (i % 2) ? 1 : -1;
         float xx = fmodf(i * 170.0f + gClock * 24 * dir + 1600, 1100.0f) - 50;
-        if (dir < 0) xx = 1050 - fmodf(i * 170.0f + gClock * 24 + 1600, 1100.0f);
+        if (dir < 0)
+            xx = 1050 - fmodf(i * 170.0f + gClock * 24 + 1600, 1100.0f);
         float yy = 100 + (i % 3) * 14;
         Pose p = walkPose(gClock * 4 + i * 2, 0.8f);
         p.pack = (i % 2) == 0;
@@ -3217,14 +3288,14 @@ inline void sceneCampus()
         p.eyes = 1;
         if (gT >= 2.6f && gT < 3.6f)
         {
-            float u = prog(gT, 2.6f, 3.0f);    // hands money
+            float u = prog(gT, 2.6f, 3.0f); // hands money
             p.armR = 100 * u;
             p.foreR = 20;
             p.lean = 4;
         }
         else if (gT >= 3.6f && gT < 4.8f)
         {
-            float u = sinf(prog(gT, 3.6f, 4.8f) * PI);    // adjusts straps
+            float u = sinf(prog(gT, 3.6f, 4.8f) * PI); // adjusts straps
             p.armR = 140 * u;
             p.foreR = 110 * u;
             p.armL = 120 * u;
@@ -3241,7 +3312,7 @@ inline void sceneCampus()
         float sc = lerpf(0.85f, 0.62f, prog(walk, 0.2f, 1.0f));
         if (gT >= 2.6f && gT < 3.6f)
         {
-            float u = prog(gT, 2.8f, 3.4f);    // 100 taka note
+            float u = prog(gT, 2.8f, 3.4f); // 100 taka note
             col(0.3f, 0.7f, 0.35f);
             rect(lerpf(x + 40, rx + 125, u), 160 + 8 * u, 14, 7);
         }
@@ -3255,7 +3326,6 @@ inline void sceneCampus()
     glPopMatrix();
     timeBadge(8.62f);
 }
-
 
 // ============================================================
 //  scenes_d.h - Scene 8 building exterior + stairs, Scene 9 corridor/classroom entry
@@ -3271,8 +3341,10 @@ inline void drawFloorPanel(int cur, float flash)
     for (int i = 1; i <= 5; i++)
     {
         bool on = (i == cur);
-        if (on) col(1, 0.8f + 0.2f * flash, 0.2f);
-        else col(0.35f, 0.35f, 0.4f);
+        if (on)
+            col(1, 0.8f + 0.2f * flash, 0.2f);
+        else
+            col(0.35f, 0.35f, 0.4f);
         circle(360 + i * 40.0f, 520, 15, 16);
         col(0.05f, 0.05f, 0.05f);
         char b[4];
@@ -3280,7 +3352,7 @@ inline void drawFloorPanel(int cur, float flash)
         textC(360 + i * 40.0f, 515, b, GLUT_BITMAP_HELVETICA_18);
     }
 }
-inline void drawStairsFlight(int k)          // k = 0..3 ; floors are 100 px apart
+inline void drawStairsFlight(int k) // k = 0..3 ; floors are 100 px apart
 {
     bool ltr = (k % 2 == 0);
     float yb = 70 + k * 100.0f;
@@ -3295,13 +3367,13 @@ inline void drawStairsFlight(int k)          // k = 0..3 ; floors are 100 px apa
         rect(x, y - 6, 50, 6);
     }
     col(0.4f, 0.25f, 0.15f);
-    line(ltr ? 170 : 770, yb + 60, ltr ? 770 : 170, yb + 160, 4);   // handrail
+    line(ltr ? 170 : 770, yb + 60, ltr ? 770 : 170, yb + 160, 4); // handrail
 }
 inline void sceneBuilding()
 {
     float hrs = 8.75f;
     Look L = mainLook();
-    if (gT < 7.2f)                                                     // ----- exterior -----
+    if (gT < 7.2f) // ----- exterior -----
     {
         float top[3], bot[3];
         skyAt(hrs, top, bot);
@@ -3311,12 +3383,14 @@ inline void sceneBuilding()
         glTranslatef(500, 300, 0);
         glScalef(z, z, 1);
         glTranslatef(-500, -300, 0);
-        for (int i = 0; i < 3; i++) drawCloud(fmodf(gClock * (7 + i * 3) + i * 380, 1200) - 100, 540 - i * 25, 0.9f, 0.7f);
+        for (int i = 0; i < 3; i++)
+            drawCloud(fmodf(gClock * (7 + i * 3) + i * 380, 1200) - 100, 540 - i * 25, 0.9f, 0.7f);
         rectGrad(0, 0, W, 60, 0.25f, 0.55f, 0.25f, 0.3f, 0.6f, 0.28f);
         col(0.8f, 0.76f, 0.68f);
         rect(0, 30, W, 22);
         int hl = (gT < 1.0f) ? 0 : (gT < 4.5f ? 1 + (int)((gT - 1.0f) / 0.7f) : 5);
-        if (hl > 5) hl = 5;
+        if (hl > 5)
+            hl = 5;
         drawBuilding10(400, 52, 220, 48, hl, 1.0f);
         for (int f = 1; f <= 10; f++)
         {
@@ -3343,12 +3417,13 @@ inline void sceneBuilding()
             Pose p = walkPose(x * 0.08f, 0.9f);
             p.pack = true;
             p.sandalOn[0] = p.sandalOn[1] = true;
-            if (w >= 1) p = newPose();
+            if (w >= 1)
+                p = newPose();
             drawPerson(x, 36, 0.38f, 1, p, L);
         }
         glPopMatrix();
     }
-    else                                                               // ----- inside the stairwell -----
+    else // ----- inside the stairwell -----
     {
         float t = gT - 7.4f;
         rectGrad(0, 0, W, H, 0.86f, 0.84f, 0.78f, 0.9f, 0.88f, 0.82f);
@@ -3364,19 +3439,23 @@ inline void sceneBuilding()
             sprintf(b, "%d", f + 1);
             textC(38, yb + 24, b, GLUT_BITMAP_HELVETICA_18);
         }
-        for (int k = 0; k < 4; k++) drawStairsFlight(k);
+        for (int k = 0; k < 4; k++)
+            drawStairsFlight(k);
         int cur = 1;
         float u = 0;
         int fl = 0;
         if (t > 0)
         {
             fl = (int)(t / 2.3f);
-            if (fl > 3) fl = 4;
+            if (fl > 3)
+                fl = 4;
             u = (fl >= 4) ? 1.0f : lin(fmodf(t, 2.3f), 0, 2.3f);
             cur = fl + 1;
-            if (u > 0.9f && fl < 4) cur = fl + 2;
+            if (u > 0.9f && fl < 4)
+                cur = fl + 2;
         }
-        if (fl >= 4) cur = 5;
+        if (fl >= 4)
+            cur = 5;
         float flash = 0.5f + 0.5f * sinf(gClock * 8);
         drawFloorPanel(cur, (cur == 5) ? flash : 0);
         int fk = (fl > 3) ? 3 : fl;
@@ -3384,7 +3463,7 @@ inline void sceneBuilding()
         float ux = ltr ? lerpf(170, 770, u) : lerpf(770, 170, u), uy = 70 + fk * 100.0f + 100 * u + 14;
         if (fl >= 4)
         {
-            ux = 170;    // top landing (floor 5)
+            ux = 170; // top landing (floor 5)
             uy = 470 + 14;
         }
         if (t < 0)
@@ -3396,8 +3475,10 @@ inline void sceneBuilding()
         p.pack = true;
         p.sandalOn[0] = p.sandalOn[1] = true;
         p.lean = 6;
-        if (fl >= 4 || t < 0) p = newPose(), p.pack = true, p.sandalOn[0] = p.sandalOn[1] = true;
-        if (t < 0) p = walkPose(gClock * 7, 0.9f), p.pack = true, p.sandalOn[0] = p.sandalOn[1] = true;
+        if (fl >= 4 || t < 0)
+            p = newPose(), p.pack = true, p.sandalOn[0] = p.sandalOn[1] = true;
+        if (t < 0)
+            p = walkPose(gClock * 7, 0.9f), p.pack = true, p.sandalOn[0] = p.sandalOn[1] = true;
         drawPerson(ux, uy - 14, 0.5f, ltr ? 1 : -1, p, L);
         if (fl >= 4)
         {
@@ -3408,13 +3489,12 @@ inline void sceneBuilding()
     timeBadge(hrs + 0.1f * lin(gT, 0, gDur));
 }
 
-
 struct Seat
 {
     float x, y, s;
     int look;
 };
-const Seat SEATS[7] = {{650,85,0.85f,-1},{770,85,0.85f,1},{890,85,0.85f,2},{620,140,0.7f,3},{740,140,0.7f,4},{860,140,0.7f,5},{970,140,0.7f,6}};
+const Seat SEATS[7] = {{650, 85, 0.85f, -1}, {770, 85, 0.85f, 1}, {890, 85, 0.85f, 2}, {620, 140, 0.7f, 3}, {740, 140, 0.7f, 4}, {860, 140, 0.7f, 5}, {970, 140, 0.7f, 6}};
 
 // ---------- classroom set (wall facing the camera) ----------
 inline void drawClassroomBG(float dark)
@@ -3427,7 +3507,7 @@ inline void drawClassroomBG(float dark)
     col(0.55f, 0.55f, 0.6f);
     rect(50, 220, 500, 222);
     col(0.98f, 0.98f, 0.98f);
-    rect(58, 228, 484, 206);     // whiteboard
+    rect(58, 228, 484, 206); // whiteboard
     col(0.4f, 0.4f, 0.45f);
     rect(58, 214, 484, 8);
     col(0.9f, 0.2f, 0.2f);
@@ -3435,9 +3515,9 @@ inline void drawClassroomBG(float dark)
     glEnable(GL_BLEND);
     col(1, 1, 1, 0.10f);
     quad(120, 228, 220, 228, 330, 434, 230, 434);
-    quad(300, 228, 340, 228, 450, 434, 410, 434);     // board sheen
+    quad(300, 228, 340, 228, 450, 434, 410, 434); // board sheen
     float top[3], bot[3];
-    skyAt(9.0f, top, bot);                                                              // windows
+    skyAt(9.0f, top, bot); // windows
     for (int i = 0; i < 2; i++)
     {
         float wx = 590 + i * 150.0f;
@@ -3464,7 +3544,7 @@ inline void drawClassroomBG(float dark)
     rect(66, 110, 8, 20);
     rect(176, 110, 8, 20);
     col(0.2f, 0.5f, 0.8f);
-    rect(90, 190, 30, 6);  // teacher's desk
+    rect(90, 190, 30, 6); // teacher's desk
     for (int i = 0; i < 3; i++)
     {
         float fx = 250 + i * 250.0f, a = gClock * 9 + i;
@@ -3482,7 +3562,7 @@ inline void drawClassroomBG(float dark)
 }
 inline void drawBench(int i)
 {
-    const Seat& S = SEATS[i];
+    const Seat &S = SEATS[i];
     shadow(S.x - 30 * S.s, S.y + 2, 70 * S.s, 6 * S.s, 0.3f);
     col(0.45f, 0.3f, 0.18f);
     rect(S.x - 14 * S.s, S.y + 38 * S.s, 44 * S.s, 7 * S.s);
@@ -3490,7 +3570,7 @@ inline void drawBench(int i)
 }
 inline void drawDesk(int i)
 {
-    const Seat& S = SEATS[i];
+    const Seat &S = SEATS[i];
     col(0.6f, 0.4f, 0.22f);
     rect(S.x - 84 * S.s, S.y + 72 * S.s, 70 * S.s, 8 * S.s);
     rect(S.x - 76 * S.s, S.y, 6 * S.s, 72 * S.s);
@@ -3548,7 +3628,7 @@ inline Pose reactPose(int i, float r)
         p.mouth = 2;
         p.brow = -r;
         p.headTilt = 6 * r;
-        break;                  // holds his head
+        break; // holds his head
     case 2:
         p.propR = 2;
         p.armR = 65 + 6 * w * r;
@@ -3556,21 +3636,21 @@ inline Pose reactPose(int i, float r)
         p.lean = 14 * r;
         p.mouth = 3;
         p.brow = 0.5f * r;
-        break;               // scribbles notes fast
+        break; // scribbles notes fast
     case 3:
         p.mouth = 1;
         p.eyes = 1;
         p.brow = -r;
         p.headTilt = -10 * r;
         p.armR = 60;
-        break;                                                    // shocked
+        break; // shocked
     case 4:
         p.headTilt = 14 * r;
         p.mouth = 3;
         p.armR = 60 + 100 * r;
         p.foreR = 60 + 40 * r * w;
         p.brow = -0.6f * r;
-        break;                     // confused, scratching head
+        break; // confused, scratching head
     case 5:
         p.lean = 65 * r;
         p.headTilt = 20 * r;
@@ -3578,7 +3658,7 @@ inline Pose reactPose(int i, float r)
         p.armL = p.armR = 70;
         p.foreL = p.foreR = 20;
         p.mouth = 2;
-        break;           // head on desk
+        break; // head on desk
     default:
         p.mouth = 2;
         p.brow = -r;
@@ -3588,7 +3668,7 @@ inline Pose reactPose(int i, float r)
     }
     return p;
 }
-inline void drawClassStudents(int mode, float t, bool mainSeated, float r)     // mode 0 calm, 1 quiet, 2 reacting
+inline void drawClassStudents(int mode, float t, bool mainSeated, float r) // mode 0 calm, 1 quiet, 2 reacting
 {
     int order[7] = {3, 4, 5, 6, 0, 1, 2};
     for (int k = 0; k < 7; k++)
@@ -3602,7 +3682,8 @@ inline void drawClassStudents(int mode, float t, bool mainSeated, float r)     /
         }
         drawBench(i);
         Pose p = (mode == 0) ? calmPose(i, true) : (mode == 1 ? calmPose(i, false) : reactPose(i, r));
-        if (mode == 0 && i == 0) p = calmPose(0, false);
+        if (mode == 0 && i == 0)
+            p = calmPose(0, false);
         if (i == 0 && mode != 2)
         {
             p = seatedPose();
@@ -3610,12 +3691,14 @@ inline void drawClassStudents(int mode, float t, bool mainSeated, float r)     /
             p.mouth = 0;
         }
         Look L = (i == 0) ? mainLook() : npcLook(SEATS[i].look + 1);
-        if (i == 0) p.pack = false;
+        if (i == 0)
+            p.pack = false;
         drawPerson(SEATS[i].x, SEATS[i].y, SEATS[i].s, (mode == 2 && i == 3) ? 1 : -1, p, L);
         drawDesk(i);
     }
     col(0.42f, 0.4f, 0.43f);
-    if (mainSeated) rrect(700, 80, 34, 46, 8);      // his bag on the floor beside him
+    if (mainSeated)
+        rrect(700, 80, 34, 46, 8); // his bag on the floor beside him
     (void)t;
 }
 
@@ -3623,7 +3706,7 @@ inline void drawClassStudents(int mode, float t, bool mainSeated, float r)     /
 inline void sceneClassEnter()
 {
     Look L = mainLook();
-    if (gT < 5.0f)                                             // ----- fifth floor corridor -----
+    if (gT < 5.0f) // ----- fifth floor corridor -----
     {
         rectGrad(0, 0, W, 130, 0.6f, 0.6f, 0.65f, 0.75f, 0.75f, 0.8f);
         col(0.88f, 0.85f, 0.75f);
@@ -3673,10 +3756,11 @@ inline void sceneClassEnter()
         Pose p = walkPose(x * 0.07f, 0.9f);
         p.pack = true;
         p.sandalOn[0] = p.sandalOn[1] = true;
-        if (gT > 4.0f) p = newPose(), p.pack = true;
+        if (gT > 4.0f)
+            p = newPose(), p.pack = true;
         drawPerson(x, 75, 1.0f, 1, p, L);
     }
-    else                                                       // ----- inside the classroom -----
+    else // ----- inside the classroom -----
     {
         drawClassroomBG(0);
         float en = prog(gT, 5.4f, 7.6f), look = sinf(prog(gT, 7.6f, 9.0f) * PI), go = prog(gT, 9.0f, 11.2f), sit = prog(gT, 11.4f, 12.2f);
@@ -3692,7 +3776,7 @@ inline void sceneClassEnter()
             p.sandalOn[0] = p.sandalOn[1] = true;
             if (gT > 7.6f && gT < 9.0f)
             {
-                p = newPose();    // looking for a seat
+                p = newPose(); // looking for a seat
                 p.pack = true;
                 p.headTilt = 18 * look;
                 p.eyes = 1;
@@ -3701,7 +3785,7 @@ inline void sceneClassEnter()
             }
             if (gT > 10.9f)
             {
-                p = newPose();    // sets bag down
+                p = newPose(); // sets bag down
                 p.armR = 20;
                 p.sandalOn[0] = p.sandalOn[1] = true;
                 p.pack = (gT < 11.2f);
@@ -3740,15 +3824,14 @@ inline void sceneClassEnter()
         textC(120, 470, "9:00 AM", GLUT_BITMAP_HELVETICA_18);
     }
     float fl = prog(gT, 4.6f, 5.0f) * (1 - prog(gT, 5.0f, 5.4f));
-    overlay(0, 0, 0, fl);          // door cut
+    overlay(0, 0, 0, fl); // door cut
 }
-
 
 // ============================================================
 //  scenes_e.h / scenes_f.h - Scenes 9-12: classroom entry, lecture, announcements, stress
 // ============================================================
-bool gAltNames = false;      // finale uses the longer labels
-const char* TITLE = "Active Computer Graphics";
+bool gAltNames = false; // finale uses the longer labels
+const char *TITLE = "Active Computer Graphics";
 inline void boardText(float typed, bool subtitle)
 {
     col(0.1f, 0.15f, 0.5f);
@@ -3787,8 +3870,10 @@ inline void sceneTeacher()
     {
         float wx = 100 + textW(buf, GLUT_BITMAP_TIMES_ROMAN_24) + 50;
         tx = (gT < 5.0f) ? 560 : lerpf(560, wx, 0.99f);
-        if (gT < 5.0f) tx = 560;
-        else tx = fmaxf(wx, 190);
+        if (gT < 5.0f)
+            tx = 560;
+        else
+            tx = fmaxf(wx, 190);
         if (gT < 5.0f)
         {
             p.armR = lerpf(10, 90, prog(gT, 4.0f, 4.6f));
@@ -3835,11 +3920,11 @@ inline void sceneTeacher()
 // ---------------- icon cards used by scenes 11, 12, 17 ----------------
 inline void drawIconCard(int idx, float x, float y, float s, float shake, float alpha)
 {
-    static const char* nm1[7] = {"Assignment", "Class Test Preparation", "Project Submission", "Lab Report", "Lab Quiz", "Final Examination", "Graphics Practical"};
-    static const char* nm2[7] = {"Assignment Submission", "Class Test", "Project Deadline", "Lab Report", "Lab Quiz", "Final Exam", "Computer Graphics Practical"};
-    const char** nm = gAltNames ? nm2 : nm1;
-    static const float cc[7][3] = {{0.95f,0.6f,0.2f},{0.3f,0.7f,0.9f},{0.5f,0.8f,0.4f},{0.75f,0.5f,0.9f},{0.95f,0.8f,0.2f},{0.9f,0.25f,0.25f},{0.2f,0.75f,0.7f}};
-    const float CW = gAltNames ? 225.0f : 190.0f;                 // card width
+    static const char *nm1[7] = {"Assignment", "Class Test Preparation", "Project Submission", "Lab Report", "Lab Quiz", "Final Examination", "Graphics Practical"};
+    static const char *nm2[7] = {"Assignment Submission", "Class Test", "Project Deadline", "Lab Report", "Lab Quiz", "Final Exam", "Computer Graphics Practical"};
+    const char **nm = gAltNames ? nm2 : nm1;
+    static const float cc[7][3] = {{0.95f, 0.6f, 0.2f}, {0.3f, 0.7f, 0.9f}, {0.5f, 0.8f, 0.4f}, {0.75f, 0.5f, 0.9f}, {0.95f, 0.8f, 0.2f}, {0.9f, 0.25f, 0.25f}, {0.2f, 0.75f, 0.7f}};
+    const float CW = gAltNames ? 225.0f : 190.0f; // card width
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glPushMatrix();
@@ -3851,13 +3936,14 @@ inline void drawIconCard(int idx, float x, float y, float s, float shake, float 
     col(cc[idx][0], cc[idx][1], cc[idx][2], alpha);
     rrect(-65, -35, CW, 80, 10);
     col(1, 1, 1, alpha);
-    rrect(-56, -26, 42, 54, 4);                                          // icon plate
+    rrect(-56, -26, 42, 54, 4); // icon plate
     col(0.2f, 0.2f, 0.3f, alpha);
     switch (idx)
     {
     case 0:
-        for (int i = 0; i < 4; i++) line(-50, 16 - i * 10.0f, -22, 16 - i * 10.0f, 2);
-        break;              // paper lines
+        for (int i = 0; i < 4; i++)
+            line(-50, 16 - i * 10.0f, -22, 16 - i * 10.0f, 2);
+        break; // paper lines
     case 1:
         for (int i = 0; i < 3; i++)
         {
@@ -3905,13 +3991,15 @@ inline void sceneAnnounce()
 {
     drawClassroomBG(0);
     boardText((float)strlen(TITLE), true);
-    float over = lin(gT, 1.5f, 14.0f);                                     // overwhelm builds up
+    float over = lin(gT, 1.5f, 14.0f); // overwhelm builds up
     drawClassStudents(1, gT, true, 0);
     Look T = teacherLook();
     Pose p = newPose();
     float w = sinf(gClock * 5);
     float cnt = 0;
-    for (int i = 0; i < 6; i++) if (gT > 1.8f + i * 2.2f) cnt++;
+    for (int i = 0; i < 6; i++)
+        if (gT > 1.8f + i * 2.2f)
+            cnt++;
     p.armR = 80 + 30 * w * (1 + cnt * 0.15f);
     p.foreR = 30 + 20 * w;
     p.armL = 20 + 40 * sinf(gClock * 4 + 1);
@@ -3920,18 +4008,20 @@ inline void sceneAnnounce()
     p.lean = 2;
     p.brow = 0.3f;
     drawPerson(580, 78, 1.3f, 1, p, T);
-    static const char* say[6] = {"Assignment due next week!", "Class test is coming!", "Project submission soon!", "Lab report every week!", "Lab quiz on Sunday!", "And the Final Exam!"};
+    static const char *say[6] = {"Assignment due next week!", "Class test is coming!", "Project submission soon!", "Lab report every week!", "Lab quiz on Sunday!", "And the Final Exam!"};
     static const float px[6] = {600, 740, 880, 650, 790, 910}, py[6] = {500, 470, 500, 395, 385, 400};
     for (int i = 0; i < 6; i++)
     {
         float t0 = 1.8f + i * 2.2f;
-        if (gT < t0) continue;
+        if (gT < t0)
+            continue;
         float k = prog(gT, t0, t0 + 0.4f);
         float over2 = 1.0f + 0.25f * sinf(prog(gT, t0, t0 + 0.4f) * PI) * 2;
         drawIconCard(i, px[i], py[i], k * over2 * (1 + 0.15f * over), 0.5f + 2.5f * over, 1);
     }
     int cur = (int)((gT - 1.8f) / 2.2f);
-    if (cur > 5) cur = 5;
+    if (cur > 5)
+        cur = 5;
     if (gT > 1.8f)
     {
         float a = (gT < 13.5f) ? 1 : 0;
@@ -3948,7 +4038,7 @@ inline void sceneAnnounce()
 
 // ---------------- SCENE 12 : everyone is stressed + close-up ----------------
 // two-link arm from shoulder (sx,sy) to hand (hx,hy) with the elbow bending toward side bend (+1/-1); used for close-ups
-inline void quadLimb(float x0, float y0, float x1, float y1, float w0, float w1, const float* c)
+inline void quadLimb(float x0, float y0, float x1, float y1, float w0, float w1, const float *c)
 {
     float dx = x1 - x0, dy = y1 - y0, l = sqrtf(dx * dx + dy * dy) + 0.001f, nx = -dy / l, ny = dx / l;
     glBegin(GL_QUADS);
@@ -3965,10 +4055,11 @@ inline void quadLimb(float x0, float y0, float x1, float y1, float w0, float w1,
     glVertex2f(x0 - nx * w0 / 2, y0 - ny * w0 / 2);
     glEnd();
 }
-inline void drawArmIK(float sx, float sy, float hx, float hy, float u, float f, int bend, float sc, const Look& L, float handRot)
+inline void drawArmIK(float sx, float sy, float hx, float hy, float u, float f, int bend, float sc, const Look &L, float handRot)
 {
     float dx = hx - sx, dy = hy - sy, d = sqrtf(dx * dx + dy * dy) + 0.001f;
-    if (d > (u + f) * 0.995f) d = (u + f) * 0.995f;
+    if (d > (u + f) * 0.995f)
+        d = (u + f) * 0.995f;
     float ux = dx / (sqrtf(dx * dx + dy * dy) + 0.001f), uy = dy / (sqrtf(dx * dx + dy * dy) + 0.001f);
     float a = (u * u - f * f + d * d) / (2 * d), h = sqrtf(fmaxf(0, u * u - a * a));
     float ex = sx + ux * a - uy * h * bend, ey = sy + uy * a + ux * h * bend;
@@ -4017,9 +4108,10 @@ inline void sceneStress()
         {
             stressLines(SEATS[i < 3 ? i : 0].x + 5, SEATS[i < 3 ? i : 0].y + 170 * SEATS[i < 3 ? i : 0].s, 26, r * 0.7f);
         }
-        if (gT > 4.8f) overlay(0.9f, 0.05f, 0.05f, 0.5f * prog(gT, 4.8f, 6.0f));
+        if (gT > 4.8f)
+            overlay(0.9f, 0.05f, 0.05f, 0.5f * prog(gT, 4.8f, 6.0f));
     }
-    else                                                              // ---- close-up of the main character ----
+    else // ---- close-up of the main character ----
     {
         float k = prog(gT, 6.0f, 7.0f);
         rectGrad(0, 0, W, H, 0.12f, 0.05f, 0.12f, 0.04f, 0.02f, 0.08f);
@@ -4032,15 +4124,16 @@ inline void sceneStress()
         p.headTilt = 4 * sinf(gClock * 6);
         float sc = lerpf(2.2f, 4.2f, k);
         drawBigHead(380, 250, sc, p, L);
-        drawArmIK(380 - 50 * sc, 250 - 52 * sc, 380 - 22 * sc, 250 + 9 * sc, 36 * sc, 36 * sc, 1, sc * 0.55f, L, 180);     // both hands grip his head
+        drawArmIK(380 - 50 * sc, 250 - 52 * sc, 380 - 22 * sc, 250 + 9 * sc, 36 * sc, 36 * sc, 1, sc * 0.55f, L, 180); // both hands grip his head
         drawArmIK(380 + 50 * sc, 250 - 52 * sc, 380 + 22 * sc, 250 + 9 * sc, 36 * sc, 36 * sc, -1, sc * 0.55f, L, 180);
         stressLines(380, 250 + 6 * sc, 24 * sc, 1.0f * k);
         col(0.4f, 0.7f, 1);
-        ellipse(380 + 22 * sc, 250 + 14 * sc - fmodf(gClock * 40, 20.0f), 3 * sc * 0.5f, 5 * sc * 0.5f);     // sweat drop
+        ellipse(380 + 22 * sc, 250 + 14 * sc - fmodf(gClock * 40, 20.0f), 3 * sc * 0.5f, 5 * sc * 0.5f); // sweat drop
         float a = prog(gT, 7.0f, 8.0f);
         drawThoughtBubble(750, 400, 210, 140, 560, 330, a);
         static const int ic[5] = {0, 2, 3, 4, 5};
-        for (int i = 0; i < 5; i++) drawIconCard(ic[i], 690 + (i % 3) * 78.0f + (i > 2 ? 40 : 0), 440 - (i / 3) * 90.0f, 0.55f * a, 1.5f, a);
+        for (int i = 0; i < 5; i++)
+            drawIconCard(ic[i], 690 + (i % 3) * 78.0f + (i > 2 ? 40 : 0), 440 - (i / 3) * 90.0f, 0.55f * a, 1.5f, a);
         glEnable(GL_BLEND);
         col(0, 0, 0, 0.6f * prog(gT, 9.0f, 10.0f));
         rect(0, 0, W, 46);
@@ -4052,14 +4145,13 @@ inline void sceneStress()
     }
 }
 
-
 // ============================================================
 //  scenes_g.h - Scene 13 return home, Scene 14 lunch, Scene 15 rest,
 //               Scene 16 study session, Scene 17 final stress + end title
 // ============================================================
 inline float cutPulse(float t, float at)
 {
-    return prog(t, at - 0.25f, at) * (1 - prog(t, at, at + 0.25f));    // quick dip to black between shots
+    return prog(t, at - 0.25f, at) * (1 - prog(t, at, at + 0.25f)); // quick dip to black between shots
 }
 
 // ---------------- SCENE 13 : leaving the class and riding home ----------------
@@ -4067,7 +4159,7 @@ inline void sceneReturn()
 {
     float hrs = 15.0f + 0.5f * lin(gT, 0, gDur);
     Look L = mainLook();
-    if (gT < 3.0f)                                                     // --- leaves the classroom ---
+    if (gT < 3.0f) // --- leaves the classroom ---
     {
         drawClassroomBG(0);
         boardText((float)strlen(TITLE), true);
@@ -4083,12 +4175,14 @@ inline void sceneReturn()
             x = 650;
             y = 85;
         }
-        if (gT > 0.2f) drawPerson(x, y, 0.85f, 1, p, L);
-        else drawPerson(650, 85, 0.85f, -1, seatedPose(), L);
+        if (gT > 0.2f)
+            drawPerson(x, y, 0.85f, 1, p, L);
+        else
+            drawPerson(650, 85, 0.85f, -1, seatedPose(), L);
         (void)stand;
         overlay(1, 0.6f, 0.2f, 0.12f);
     }
-    else if (gT < 7.5f)                                                // --- walks down from the 5th floor ---
+    else if (gT < 7.5f) // --- walks down from the 5th floor ---
     {
         float t = gT - 3.0f;
         rectGrad(0, 0, W, H, 0.86f, 0.84f, 0.78f, 0.9f, 0.88f, 0.82f);
@@ -4104,11 +4198,14 @@ inline void sceneReturn()
             sprintf(b, "%d", f + 1);
             textC(38, yb + 24, b, GLUT_BITMAP_HELVETICA_18);
         }
-        for (int k = 0; k < 4; k++) drawStairsFlight(k);
+        for (int k = 0; k < 4; k++)
+            drawStairsFlight(k);
         int fl = (int)(t / 1.1f);
-        if (fl > 3) fl = 3;
+        if (fl > 3)
+            fl = 3;
         float u = lin(fmodf(t, 1.1f), 0, 1.1f);
-        if (t >= 4.4f) u = 1;
+        if (t >= 4.4f)
+            u = 1;
         int fk = 3 - fl;
         bool ltr = (fk % 2 == 0);
         float s = 1 - u;
@@ -4121,7 +4218,7 @@ inline void sceneReturn()
         drawPerson(ux, uy - 14, 0.5f, ltr ? -1 : 1, p, L);
         overlay(1, 0.6f, 0.2f, 0.1f);
     }
-    else if (gT < 10.5f)                                               // --- outside the building, finds a rickshaw ---
+    else if (gT < 10.5f) // --- outside the building, finds a rickshaw ---
     {
         float t = gT - 7.5f;
         float top[3], bot[3];
@@ -4153,7 +4250,7 @@ inline void sceneReturn()
         }
         overlay(1, 0.6f, 0.2f, 0.12f);
     }
-    else                                                               // --- afternoon ride home ---
+    else // --- afternoon ride home ---
     {
         float t = gT - 10.5f, D = gDur - 10.5f;
         float ride = prog(t, 0.6f, D - 0.4f), wx = 300 + 950 * ride;
@@ -4212,19 +4309,21 @@ inline void sceneLunch()
     rect(380, 460, 70, 30);
     col(0.2f, 0.2f, 0.2f);
     text(392, 468, "NOV", GLUT_BITMAP_HELVETICA_12);
-    for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) rect(386 + i * 12.0f, 410 + j * 12.0f, 8, 8);                           // wall calendar
+    for (int i = 0; i < 5; i++)
+        for (int j = 0; j < 4; j++)
+            rect(386 + i * 12.0f, 410 + j * 12.0f, 8, 8); // wall calendar
     col(0.25f, 0.2f, 0.15f);
     rect(700, 330, 90, 66);
     col(0.9f, 0.85f, 0.7f);
     rect(705, 335, 80, 56);
     col(0.3f, 0.55f, 0.35f);
-    tri(705, 335, 745, 335, 725, 372);   // framed picture
+    tri(705, 335, 745, 335, 725, 372); // framed picture
     col(0.5f, 0.32f, 0.2f);
     rrect(880, 96, 30, 40, 4);
     col(0.2f, 0.6f, 0.25f);
     circle(895, 150, 20);
     circle(880, 142, 14);
-    circle(910, 142, 14);                  // pot plant
+    circle(910, 142, 14); // pot plant
     // dining table + chair
     shadow(765, 92, 190, 10, 0.35f);
     shadow(552, 96, 40, 6, 0.3f);
@@ -4236,30 +4335,32 @@ inline void sceneLunch()
     rect(528, 148, 56, 8);
     rect(528, 100, 8, 48);
     rect(578, 100, 8, 48);
-    rect(520, 156, 8, 80);                    // chair
+    rect(520, 156, 8, 80); // chair
     float bites = lin(gT, 4.6f, 10.2f);
     col(1, 1, 1);
     ellipse(680, 205, 52, 9);
     col(0.97f, 0.97f, 0.9f);
     ellipse(675, 210, 36, 6);
-    if (bites < 1) for (int i = 0; i < (int)(14 * (1 - bites)); i++) circle(655 + (i % 7) * 7.0f, 211 + (i / 7) * 4.0f + ((i % 3) == 0 ? 3 : 0), 3.2f, 8);   // rice mound shrinks
+    if (bites < 1)
+        for (int i = 0; i < (int)(14 * (1 - bites)); i++)
+            circle(655 + (i % 7) * 7.0f, 211 + (i / 7) * 4.0f + ((i % 3) == 0 ? 3 : 0), 3.2f, 8); // rice mound shrinks
     col(0.85f, 0.45f, 0.1f);
     ellipse(790, 207, 34, 8);
     col(0.95f, 0.6f, 0.15f);
     ellipse(790, 210, 28, 5);
     col(0.9f, 0.9f, 0.9f);
-    rect(769, 200, 42, 2);                  // curry bowl
+    rect(769, 200, 42, 2); // curry bowl
     glEnable(GL_BLEND);
     for (int i = 0; i < 6; i++)
     {
-        float u = fmodf(gClock * 0.7f + i / 6.0f, 1.0f);    // curry steam
+        float u = fmodf(gClock * 0.7f + i / 6.0f, 1.0f); // curry steam
         col(1, 1, 1, 0.35f * (1 - u));
         circle(790 + 6 * sinf(gClock * 3 + i), 214 + u * 42, 4 + u * 5);
     }
     col(0.7f, 0.85f, 1, 0.8f);
     if (gT < 10.4f || gT > 11.8f)
     {
-        rrect(860, 202, 18, 34, 3);    // water glass
+        rrect(860, 202, 18, 34, 3); // water glass
         col(0.4f, 0.65f, 1, 0.9f);
         rect(862, 204, 14, 20);
     }
@@ -4269,7 +4370,8 @@ inline void sceneLunch()
     float x = lerpf(60, 300, walk), y = FY;
     p.pack = (gT < 2.7f);
     bool seated = gT >= 3.8f;
-    if (gT < 2.2f) p = walkPose(x * 0.07f, 0.9f), p.pack = true;
+    if (gT < 2.2f)
+        p = walkPose(x * 0.07f, 0.9f), p.pack = true;
     else if (gT < 3.6f)
     {
         x = 300;
@@ -4285,7 +4387,7 @@ inline void sceneLunch()
     }
     if (gT > 2.7f)
     {
-        col(0.42f, 0.4f, 0.43f);    // bag put down
+        col(0.42f, 0.4f, 0.43f); // bag put down
         rrect(250, FY - 5, 44, 60, 8);
     }
     if (seated)
@@ -4298,7 +4400,7 @@ inline void sceneLunch()
         if (gT >= 4.6f && gT < 10.2f)
         {
             float c = fmodf(gT - 4.6f, 1.6f) / 1.6f;
-            float m = prog(c, 0.45f, 0.75f) - prog(c, 0.8f, 1.0f) * 0;   // 0 = at plate, 1 = at mouth
+            float m = prog(c, 0.45f, 0.75f) - prog(c, 0.8f, 1.0f) * 0; // 0 = at plate, 1 = at mouth
             float s = (c < 0.45f) ? prog(c, 0, 0.45f) : 1.0f;
             (void)s;
             float toMouth = (c < 0.4f) ? 0 : ((c < 0.7f) ? prog(c, 0.4f, 0.7f) : 1 - prog(c, 0.7f, 1.0f));
@@ -4406,8 +4508,9 @@ inline void drawDeskCloseup(float t, int mode, float stress, float hrs, bool cod
     rectGrad(0, 0, W, H, 0.2f - 0.08f * stress, 0.24f - 0.09f * stress, 0.34f - 0.08f * stress, 0.12f, 0.15f, 0.24f);
     col(1, 1, 1, 0.05f);
     glEnable(GL_BLEND);
-    for (int i = 0; i < 9; i++) rect(i * 125.0f + 20, 200, 60, 400);
-    drawClock(170, 440, 62, hrs);                                              // round wall clock (left)
+    for (int i = 0; i < 9; i++)
+        rect(i * 125.0f + 20, 200, 60, 400);
+    drawClock(170, 440, 62, hrs); // round wall clock (left)
     // chair back (blue, behind him)
     col(0.2f, 0.36f, 0.52f);
     rrect(40, 120, 190, 270, 26);
@@ -4427,7 +4530,8 @@ inline void drawDeskCloseup(float t, int mode, float stress, float hrs, bool cod
     rectGrad(0, 40, W, 175, 0.74f, 0.52f, 0.36f, 0.66f, 0.43f, 0.28f);
     col(0.5f, 0.32f, 0.2f, 0.45f);
     glEnable(GL_BLEND);
-    for (int i = 0; i < 7; i++) line(0, 62 + i * 22.0f, W, 62 + i * 22.0f + 6, 1.4f);
+    for (int i = 0; i < 7; i++)
+        line(0, 62 + i * 22.0f, W, 62 + i * 22.0f + 6, 1.4f);
     rectGrad(0, 0, W, 40, 0.5f, 0.3f, 0.18f, 0.42f, 0.25f, 0.15f);
     col(0.85f, 0.65f, 0.45f, 0.5f);
     rect(0, 38, W, 3);
@@ -4436,8 +4540,8 @@ inline void drawDeskCloseup(float t, int mode, float stress, float hrs, bool cod
     col(0.28f, 0.45f, 0.65f);
     rrect(165, 160, 52, 58, 5);
     col(0.2f, 0.34f, 0.52f);
-    rect(165, 160, 52, 6);         // pencil cup
-    static const float pc[4][3] = {{0.82f,0.55f,0.35f},{0.2f,0.2f,0.22f},{0.85f,0.62f,0.4f},{0.5f,0.35f,0.28f}};
+    rect(165, 160, 52, 6); // pencil cup
+    static const float pc[4][3] = {{0.82f, 0.55f, 0.35f}, {0.2f, 0.2f, 0.22f}, {0.85f, 0.62f, 0.4f}, {0.5f, 0.35f, 0.28f}};
     for (int i = 0; i < 4; i++)
     {
         col(pc[i][0], pc[i][1], pc[i][2]);
@@ -4449,7 +4553,7 @@ inline void drawDeskCloseup(float t, int mode, float stress, float hrs, bool cod
     rrect(250, 162, 62, 56, 9);
     col(0.5f, 0.66f, 0.8f);
     rect(250, 162, 62, 6);
-    ring(313, 190, 14, 16);     // mug
+    ring(313, 190, 14, 16); // mug
     col(0.2f, 0.12f, 0.07f);
     ellipse(281, 215, 27, 4);
     // ---- arms first (they go behind the lid, so the laptop reads as being in front of him) ----
@@ -4458,13 +4562,14 @@ inline void drawDeskCloseup(float t, int mode, float stress, float hrs, bool cod
     if (mode != 2)
     {
         drawArmIK(hx + 170, hy - 170, rx + 6 * tw2 * tp, 218 + 5 * tw * tp, 125, 130, 1, 2.4f, L, 200);
-        if (mode == 0) drawArmIK(hx - 170, hy - 170, lx + 6 * tw * tp, 218 + 5 * tw2 * tp, 125, 130, -1, 2.4f, L, 200);
+        if (mode == 0)
+            drawArmIK(hx - 170, hy - 170, lx + 6 * tw * tp, 218 + 5 * tw2 * tp, 125, 130, -1, 2.4f, L, 200);
     }
     // ---- laptop in front of him: silver lid back with logo, hinge, keyboard deck below ----
     {
         float cx = hx, lw = 165, ltop = 312, lbot = 196;
         col(0.1f, 0.12f, 0.16f);
-        quad(cx - lw - 40, 178, cx + lw + 40, 178, cx + lw + 24, 200, cx - lw - 24, 200);                 // base seen edge-on
+        quad(cx - lw - 40, 178, cx + lw + 40, 178, cx + lw + 24, 200, cx - lw - 24, 200); // base seen edge-on
         col(0.62f, 0.66f, 0.72f);
         quad(cx - lw - 40, 170, cx + lw + 40, 170, cx + lw + 40, 182, cx - lw - 40, 182);
         glBegin(GL_POLYGON);
@@ -4481,32 +4586,34 @@ inline void drawDeskCloseup(float t, int mode, float stress, float hrs, bool cod
         line(cx - lw, ltop, cx + lw, ltop, 4);
         line(cx - lw, lbot, cx + lw, lbot, 4);
         col(0.45f, 0.49f, 0.55f);
-        rect(cx - lw + 6, lbot, 2 * lw - 12, 10);                                                          // hinge
+        rect(cx - lw + 6, lbot, 2 * lw - 12, 10); // hinge
         col(0.92f, 0.94f, 0.97f);
         circle(cx, (lbot + ltop) / 2 + 8, 16, 20);
         col(0.5f, 0.56f, 0.64f);
-        circle(cx, (lbot + ltop) / 2 + 8, 11, 20);   // logo
+        circle(cx, (lbot + ltop) / 2 + 8, 11, 20); // logo
         glEnable(GL_BLEND);
         col(1, 1, 1, 0.16f);
         quad(cx - lw + 12, lbot + 14, cx - lw + 70, lbot + 14, cx - lw + 118, ltop - 8, cx - lw + 12, ltop - 8);
         col(0.5f, 0.7f, 1, 0.5f);
-        rect(cx - lw, ltop - 2, 2 * lw, 3);   // reflection + screen light on the rim
+        rect(cx - lw, ltop - 2, 2 * lw, 3); // reflection + screen light on the rim
     }
     if (mode == 2)
     {
         drawArmIK(hx - 170, hy - 170, hx - 62, hy + 20, 125, 130, 1, 2.4f, L, 180);
         drawArmIK(hx + 170, hy - 170, hx + 62, hy + 20, 125, 130, -1, 2.4f, L, 180);
     }
-    if (mode == 1) drawArmIK(hx - 170, hy - 170, hx - 8, hy - 72, 125, 130, -1, 2.4f, L, 170);                                       // elbow on the desk, hand under the chin
+    if (mode == 1)
+        drawArmIK(hx - 170, hy - 170, hx - 8, hy - 72, 125, 130, -1, 2.4f, L, 170); // elbow on the desk, hand under the chin
     // ---- foreground items ----
     col(0.98f, 0.98f, 0.97f);
     quad(215, 52, 480, 62, 510, 122, 255, 112);
     col(0.78f, 0.8f, 0.84f);
-    for (int i = 0; i < 4; i++) line(262 + i * 8.0f, 106 - i * 17.0f, 440 + i * 8.0f, 114 - i * 17.0f, 1.6f);   // paper
+    for (int i = 0; i < 4; i++)
+        line(262 + i * 8.0f, 106 - i * 17.0f, 440 + i * 8.0f, 114 - i * 17.0f, 1.6f); // paper
     col(0.18f, 0.3f, 0.5f);
     line(352, 84, 408, 100, 3);
     col(0.12f, 0.12f, 0.14f);
-    rrect(255, 54, 82, 38, 5);                                       // pen + smartphone
+    rrect(255, 54, 82, 38, 5); // pen + smartphone
     col(0.55f, 0.58f, 0.62f);
     rect(261, 60, 70, 26);
     col(0.15f, 0.25f, 0.4f);
@@ -4514,11 +4621,11 @@ inline void drawDeskCloseup(float t, int mode, float stress, float hrs, bool cod
     col(0.95f, 0.95f, 0.95f);
     quad(634, 96, 872, 112, 888, 124, 646, 106);
     col(0.65f, 0.75f, 0.88f);
-    line(668, 104, 840, 116, 5);   // notebook
+    line(668, 104, 840, 116, 5); // notebook
     col(0.52f, 0.27f, 0.2f);
     quad(850, 130, 990, 142, 990, 176, 860, 170);
     col(0.9f, 0.9f, 0.88f);
-    rect(868, 130, 118, 5);                           // brown book
+    rect(868, 130, 118, 5); // brown book
     deskPlant(940, 168, 1.0f, true, 1);
     // ---- speech bubble with "code"/"text" lines (like the reference) ----
     glEnable(GL_BLEND);
@@ -4547,17 +4654,17 @@ inline void drawDeskCloseup(float t, int mode, float stress, float hrs, bool cod
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
-
 // ============================================================
 //  scenes_h.h - Scene 15 afternoon rest (time-lapse), Scene 16 study, Scene 17 finale
 // ============================================================
-inline void hmStr(char* o, float hrs)
+inline void hmStr(char *o, float hrs)
 {
     int hh = (int)hrs % 12;
-    if (hh == 0) hh = 12;
+    if (hh == 0)
+        hh = 12;
     sprintf(o, "%d:%02d", hh, (int)((hrs - floorf(hrs)) * 60));
 }
-inline void drawSleeper(const Look& L, float eyes, float pull, float breath)
+inline void drawSleeper(const Look &L, float eyes, float pull, float breath)
 {
     Pose p = newPose();
     p.front = true;
@@ -4587,8 +4694,10 @@ inline void sceneRest()
     Look L = mainLook();
     bool phoneOn = gT > 4.0f;
     bool ring = gT > 13.6f;
-    if (phoneOn) drawPhone(402, 236, 0.85f, ring ? 1 : 0, "6:00 PM", "Study time!");
-    if (ring) ringWaves(402, 270, gT);
+    if (phoneOn)
+        drawPhone(402, 236, 0.85f, ring ? 1 : 0, "6:00 PM", "Study time!");
+    if (ring)
+        ringWaves(402, 270, gT);
     if (gT < 7.0f)
     {
         drawBlanket(86, 290, 8);
@@ -4626,7 +4735,8 @@ inline void sceneRest()
         p.sandalOn[0] = p.sandalOn[1] = true;
         drawPerson(x, FY, PS, face, p, L);
     }
-    else drawSleeper(L, 1 - prog(gT, 7.2f, 9.0f), prog(gT, 7.0f, 8.4f), sinf(gClock * 1.5f) * 2);
+    else
+        drawSleeper(L, 1 - prog(gT, 7.2f, 9.0f), prog(gT, 7.0f, 8.4f), sinf(gClock * 1.5f) * 2);
     if (gT > 8.0f && gT < 13.6f)
     {
         col(0.2f, 0.2f, 0.6f);
@@ -4666,12 +4776,13 @@ inline void drawStudyDesk(bool monOn, float t)
         rect(724, 342, 146, 14);
         col(1, 1, 1);
         text(728, 345, "assignment.pdf   main.cpp", GLUT_BITMAP_HELVETICA_10);
-        static const char* code[7] = {"#include <GL/glut.h>", "void display() {", "  glPushMatrix();", "  glRotatef(a,0,0,1);", "  drawStudent();", "  glPopMatrix();", "}"};
+        static const char *code[7] = {"#include <GL/glut.h>", "void display() {", "  glPushMatrix();", "  glRotatef(a,0,0,1);", "  drawStudent();", "  glPopMatrix();", "}"};
         float n = (t - 7.0f) * 14;
         for (int i = 0; i < 7; i++)
         {
             float k = clampf(n - i * 22.0f, 0, 22);
-            if (k <= 0) continue;
+            if (k <= 0)
+                continue;
             col(i % 2 ? 0.6f : 0.5f, i % 3 ? 0.9f : 0.8f, i % 2 ? 0.7f : 1);
             textType(728, 330 - i * 12.0f, code[i], k, GLUT_BITMAP_HELVETICA_10);
         }
@@ -4680,7 +4791,7 @@ inline void drawStudyDesk(bool monOn, float t)
         glRotatef(gClock * 60, 0, 0, 1);
         col(1, 0.4f, 0.3f);
         tri(-12, -10, 12, -10, 0, 14);
-        glPopMatrix();   // OpenGL triangle
+        glPopMatrix(); // OpenGL triangle
         col(0.5f, 0.8f, 1);
         text(800, 275, "gluOrtho2D", GLUT_BITMAP_HELVETICA_10);
     }
@@ -4696,17 +4807,18 @@ inline void drawStudyDesk(bool monOn, float t)
     col(0.9f, 0.87f, 0.75f);
     rect(568, 244, 60, 6);
     col(0.3f, 0.3f, 0.3f);
-    for (int i = 0; i < 3; i++) line(572, 246 + i * 1.5f, 618, 246 + i * 1.5f, 1);                   // notebook
+    for (int i = 0; i < 3; i++)
+        line(572, 246 + i * 1.5f, 618, 246 + i * 1.5f, 1); // notebook
     col(0.2f, 0.5f, 0.8f);
-    rrect(910 - 30, 244, 18, 30, 3);                                                                                                   // water bottle
+    rrect(910 - 30, 244, 18, 30, 3); // water bottle
     col(0.15f, 0.15f, 0.18f);
-    rrect(850, 244, 18, 10, 2);                                                                                                       // smartphone
+    rrect(850, 244, 18, 10, 2); // smartphone
     col(0.3f, 0.3f, 0.3f);
     rect(552, 244, 22, 4);
     line(562, 248, 558, 300, 3);
     line(558, 300, 590, 318, 3);
     col(0.95f, 0.6f, 0.2f);
-    tri(580, 320, 612, 312, 596, 296);   // lamp
+    tri(580, 320, 612, 312, 596, 296); // lamp
 }
 inline void sceneStudy()
 {
@@ -4724,12 +4836,12 @@ inline void sceneStudy()
     drawDigitalClock(428, 236, "6:42", true);
     drawPhone(402, 236, 0.85f, gT < 2.0f ? 1.0f : 0, "6:00 PM", "Study time!");
     col(0.42f, 0.4f, 0.43f);
-    rrect(470, FY - 5, 44, 60, 8);                                                         // university bag
+    rrect(470, FY - 5, 44, 60, 8); // university bag
     col(0.45f, 0.3f, 0.18f);
     rect(560, 168, 60, 8);
     rect(566, 100, 7, 68);
     rect(612, 100, 7, 68);
-    rect(550, 176, 8, 84);  // chair (behind him)
+    rect(550, 176, 8, 84); // chair (behind him)
     float lift = 22, x;
     int face = 1;
     Pose p = newPose();
@@ -4775,7 +4887,7 @@ inline void sceneStudy()
         }
         else if (gT < 6.0f)
         {
-            x = 650;    // presses power button
+            x = 650; // presses power button
             p.lean = 20;
             p.armR = 105;
             p.foreR = 15;
@@ -4806,7 +4918,7 @@ inline void sceneStudy()
             }
             else if (gT < 11.8f)
             {
-                p.armR = 60 + 6 * sinf(gClock * 12);    // writes notes
+                p.armR = 60 + 6 * sinf(gClock * 12); // writes notes
                 p.foreR = 50 + 10 * sinf(gClock * 12);
                 p.propR = 2;
                 p.lean = 14;
@@ -4816,7 +4928,7 @@ inline void sceneStudy()
             }
             else
             {
-                p.armR = 112 + 10 * sinf(gClock * 4);    // moves the mouse
+                p.armR = 112 + 10 * sinf(gClock * 4); // moves the mouse
                 p.foreR = 10;
                 p.lean = 12;
                 p.armL = 100;
@@ -4829,9 +4941,10 @@ inline void sceneStudy()
             col(0.4f, 0.26f, 0.14f);
             rect(540, 232, 6, 12);
         }
-        else drawPerson(x, y, PS, face, p, L);
+        else
+            drawPerson(x, y, PS, face, p, L);
     }
-    if (gT >= 6.9f)                                                         // cut to the laptop close-up (reference-2 style)
+    if (gT >= 6.9f) // cut to the laptop close-up (reference-2 style)
     {
         int mode = (gT < 10.0f || (gT >= 11.8f && gT < 14.0f)) ? 0 : 1;
         drawDeskCloseup(gT - 6.9f, mode, 0, hrs, true);
@@ -4854,7 +4967,7 @@ inline void sceneStudy()
         float a = PI + PI * i / 20.0f;
         glVertex2f(596 + 190 * cosf(a), 300 + 190 * sinf(a) * 0.9f);
     }
-    glEnd();           // lamp glow
+    glEnd(); // lamp glow
     if (mon)
     {
         float fl = 0.3f + 0.04f * sinf(gClock * 11);
@@ -4864,13 +4977,14 @@ inline void sceneStudy()
         col(0.3f, 0.5f, 1, 0);
         for (int i = 0; i <= 24; i++)
         {
-            float a = 2 * PI * i / 24;    // monitor glow
+            float a = 2 * PI * i / 24; // monitor glow
             glVertex2f(790 + 230 * cosf(a), 310 + 160 * sinf(a));
         }
         glEnd();
     }
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    if (gT < 2.0f) ringWaves(402, 270, gT);
+    if (gT < 2.0f)
+        ringWaves(402, 270, gT);
     timeBadge(hrs);
 }
 
@@ -4880,7 +4994,8 @@ inline void sceneFinale()
     gAltNames = true;
     float dark = prog(gT, 10.0f, 15.0f), stressed = prog(gT, 12.5f, 14.0f), typing = (gT < 13.0f) ? 1.0f : 0.0f;
     drawDeskCloseup(gT, stressed > 0.2f ? 2 : 0, stressed, 18.7f + gT * 0.12f, typing > 0.5f);
-    if (stressed > 0.2f) stressLines(450, 440, 190, stressed);
+    if (stressed > 0.2f)
+        stressLines(450, 440, 190, stressed);
     overlay(0, 0, 0, 0.55f * dark);
     // floating notifications / orbiting thoughts
     static const int cid[4] = {0, 2, 3, 5};
@@ -4895,14 +5010,17 @@ inline void sceneFinale()
         float px = 0, py = 0, sc = 0.7f, al = 1;
         int id = i;
         int bi = -1;
-        for (int b = 0; b < 4; b++) if (cid[b] == i) bi = b;
+        for (int b = 0; b < 4; b++)
+            if (cid[b] == i)
+                bi = b;
         float oa = ang + i * 2 * PI / 7;
         float ox = 400 + 330 * cosf(oa), oy = 300 + 190 * sinf(oa), os = 0.55f + 0.25f * sinf(oa + 1.0f);
         if (bi >= 0)
         {
             float t0 = 2.0f + bi * 2.0f;
             float k = prog(gT, t0, t0 + 0.7f);
-            if (gT < t0) continue;
+            if (gT < t0)
+                continue;
             px = lerpf(1150, bx[bi], k);
             py = by[bi];
             hasBase = true;
@@ -4913,7 +5031,8 @@ inline void sceneFinale()
         }
         else
         {
-            if (gT < 10.0f) continue;
+            if (gT < 10.0f)
+                continue;
             al = orb;
             px = ox;
             py = oy;
@@ -4938,7 +5057,7 @@ inline void sceneFinale()
         textC(640, 432, "How will I finish everything?", GLUT_BITMAP_TIMES_ROMAN_24);
     }
     vignette(0.6f);
-    overlay(0, 0, 0, prog(gT, 18.0f, 19.5f));                          // fade scene out
+    overlay(0, 0, 0, prog(gT, 18.0f, 19.5f)); // fade scene out
     float ta = prog(gT, 20.0f, 21.5f), sa = prog(gT, 22.0f, 23.5f);
     if (ta > 0)
     {
@@ -4955,7 +5074,7 @@ inline void sceneFinale()
         }
         glEnd();
         tri(26, 8, 34, -4, 18, -4);
-        glPopMatrix();      // looping "cycle" arrow
+        glPopMatrix(); // looping "cycle" arrow
         col(1, 1, 1, ta);
         textC(500, 320, "Student Life: A Never-Ending Cycle", GLUT_BITMAP_TIMES_ROMAN_24);
         col(1, 0.8f, 0.4f, sa);
@@ -4963,7 +5082,6 @@ inline void sceneFinale()
     }
     gAltNames = false;
 }
-
 
 // ============================================================
 //  GLOBAL SCENE MANAGER  (Remotion-style Series + TransitionSeries)
@@ -4973,46 +5091,51 @@ struct SceneInfo
 {
     SceneFn draw;
     float duration;
-    const char* name;
+    const char *name;
 };
 const SceneInfo SCENES[] =
-{
-    { sceneMorning,   13.0f, "Rajshahi, Bangladesh  -  Sunrise"          },   //  1
-    { sceneBedroom,   20.0f, "7:00 AM  -  The alarm rings"               },   //  2
-    { sceneSandals,   10.5f, "7:15 AM  -  Getting ready"                 },   //  3
-    { sceneWashroom,  14.5f, "7:25 AM  -  Fresh start"                   },   //  4
-    { scenePacking,   12.5f, "8:00 AM  -  Packing the bag"               },   //  5
-    { sceneRickshaw,  18.0f, "8:30 AM  -  Rickshaw to campus"            },   //  6
-    { sceneCampus,    12.5f, "Varendra University"                       },   //  7
-    { sceneBuilding,  19.0f, "Fifth floor of the ten-floor building"     },   //  8
-    { sceneClassEnter,14.0f, "9:00 AM  -  Room 503"                      },   //  9
-    { sceneTeacher,   12.0f, "9:05 AM  -  Active Computer Graphics"      },   // 10
-    { sceneAnnounce,  16.0f, "The semester ahead..."                     },   // 11
-    { sceneStress,    14.0f, "Everything at once"                        },   // 12
-    { sceneReturn,    19.0f, "3:30 PM  -  Heading home"                  },   // 13
-    { sceneLunch,     13.5f, "Lunch time"                                },   // 14
-    { sceneRest,      15.5f, "4:00 PM - 6:00 PM  -  Rest"                },   // 15
-    { sceneStudy,     17.0f, "Evening  -  Study session"                 },   // 16
-    { sceneFinale,    26.0f, "Night  -  The never-ending cycle"          }    // 17
+    {
+        {sceneMorning, 13.0f, "Rajshahi, Bangladesh  -  Sunrise"},       //  1
+        {sceneBedroom, 20.0f, "7:00 AM  -  The alarm rings"},            //  2
+        {sceneSandals, 10.5f, "7:15 AM  -  Getting ready"},              //  3
+        {sceneWashroom, 14.5f, "7:25 AM  -  Fresh start"},               //  4
+        {scenePacking, 12.5f, "8:00 AM  -  Packing the bag"},            //  5
+        {sceneRickshaw, 18.0f, "8:30 AM  -  Rickshaw to campus"},        //  6
+        {sceneCampus, 12.5f, "Varendra University"},                     //  7
+        {sceneBuilding, 19.0f, "Fifth floor of the ten-floor building"}, //  8
+        {sceneClassEnter, 14.0f, "9:00 AM  -  Room 503"},                //  9
+        {sceneTeacher, 12.0f, "9:05 AM  -  Active Computer Graphics"},   // 10
+        {sceneAnnounce, 16.0f, "The semester ahead..."},                 // 11
+        {sceneStress, 14.0f, "Everything at once"},                      // 12
+        {sceneReturn, 19.0f, "3:30 PM  -  Heading home"},                // 13
+        {sceneLunch, 13.5f, "Lunch time"},                               // 14
+        {sceneRest, 15.5f, "4:00 PM - 6:00 PM  -  Rest"},                // 15
+        {sceneStudy, 17.0f, "Evening  -  Study session"},                // 16
+        {sceneFinale, 26.0f, "Night  -  The never-ending cycle"}         // 17
 };
 const int SCENE_COUNT = sizeof(SCENES) / sizeof(SCENES[0]);
 
-enum Trans { T_FADE, T_SLIDE, T_WIPE, T_ZOOM };
+enum Trans
+{
+    T_FADE,
+    T_SLIDE,
+    T_WIPE,
+    T_ZOOM
+};
 // transition INTO scene i+1 (index i). Pick whatever suits the story.
 const Trans TRANS[SCENE_COUNT - 1] =
-{
-    T_ZOOM,  T_FADE, T_SLIDE, T_FADE,  T_SLIDE, T_FADE, T_WIPE, T_WIPE,
-    T_FADE,  T_FADE, T_FADE,  T_FADE,  T_SLIDE, T_FADE, T_FADE, T_FADE
-};
-const float TR = 0.9f;                      // overlap length in seconds, like a <TransitionSeries.Transition>
+    {
+        T_ZOOM, T_FADE, T_SLIDE, T_FADE, T_SLIDE, T_FADE, T_WIPE, T_WIPE,
+        T_FADE, T_FADE, T_FADE, T_FADE, T_SLIDE, T_FADE, T_FADE, T_FADE};
+const float TR = 0.9f; // overlap length in seconds, like a <TransitionSeries.Transition>
 
-float gStart[SCENE_COUNT];                  // start time of every scene (like <Series> offsets)
-float gTotal = 0;                           // film length
-float gTimeline = 0;                        // the ONE source of time (seconds)
-long  gFrame = 0;                           // frame counter (render mode)
-int   startMs = 0;
-int   winW = 1000, winH = 600;
-GLuint gTex = 0;                            // snapshot of the outgoing scene
+float gStart[SCENE_COUNT]; // start time of every scene (like <Series> offsets)
+float gTotal = 0;          // film length
+float gTimeline = 0;       // the ONE source of time (seconds)
+long gFrame = 0;           // frame counter (render mode)
+int startMs = 0;
+int winW = 1000, winH = 600;
+GLuint gTex = 0; // snapshot of the outgoing scene
 
 void buildTimeline()
 {
@@ -5058,7 +5181,7 @@ void texQuad(float x0, float x1, float u0, float u1, float alpha)
     glEnd();
     glDisable(GL_TEXTURE_2D);
 }
-void drawTransition(Trans type, float p)              // p: 0 -> 1, outgoing scene lives in gTex
+void drawTransition(Trans type, float p) // p: 0 -> 1, outgoing scene lives in gTex
 {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -5069,10 +5192,10 @@ void drawTransition(Trans type, float p)              // p: 0 -> 1, outgoing sce
         break;
     case T_SLIDE:
         texQuad(-W * p, W - W * p, 0, 1, 1);
-        break;                    // old scene slides out to the left
+        break; // old scene slides out to the left
     case T_WIPE:
         texQuad(W * p, W, p, 1, 1);
-        break;                             // reveal from the left edge
+        break; // reveal from the left edge
     case T_ZOOM:
     {
         float s = 1 + 0.35f * p;
@@ -5091,7 +5214,9 @@ void display()
 {
     float t = gTimeline;
     int cur = 0;
-    for (int i = 0; i < SCENE_COUNT; i++) if (gStart[i] <= t) cur = i;
+    for (int i = 0; i < SCENE_COUNT; i++)
+        if (gStart[i] <= t)
+            cur = i;
     float lt = t - gStart[cur];
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -5099,7 +5224,7 @@ void display()
     glLoadIdentity();
 
     bool trans = cur > 0 && lt < TR;
-    if (trans)                                                       // 1) render outgoing scene and snapshot it
+    if (trans) // 1) render outgoing scene and snapshot it
     {
         int pv = cur - 1;
         drawScene(pv, t - gStart[pv]);
@@ -5107,15 +5232,16 @@ void display()
         glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, gVX, gVY, gVW, gVH);
         glClear(GL_COLOR_BUFFER_BIT);
     }
-    drawScene(cur, lt);                                              // 2) render incoming scene
-    if (trans) drawTransition(TRANS[cur - 1], easeInOutCubic(lt / TR));   // 3) blend the snapshot on top
+    drawScene(cur, lt); // 2) render incoming scene
+    if (trans)
+        drawTransition(TRANS[cur - 1], easeInOutCubic(lt / TR)); // 3) blend the snapshot on top
     glLoadIdentity();
 
     // cinematic look
     vignette(0.32f);
     overlay(1.0f, 0.93f, 0.8f, 0.035f);
     grain(0.07f);
-    overlay(0, 0, 0, fmaxf(1 - prog(t, 0, 0.8f), prog(t, gTotal - 0.8f, gTotal)));   // fade only at film start / loop point
+    overlay(0, 0, 0, fmaxf(1 - prog(t, 0, 0.8f), prog(t, gTotal - 0.8f, gTotal))); // fade only at film start / loop point
 
     // letterbox + spring-animated caption
     glEnable(GL_BLEND);
@@ -5131,7 +5257,7 @@ void display()
     col(1, 0.85f, 0.4f, ca);
     text(W - 90, 9, sb, GLUT_BITMAP_HELVETICA_12);
 
-#ifdef RENDER                                                        // opt-in: dump raw RGB frames to stdout
+#ifdef RENDER // opt-in: dump raw RGB frames to stdout
     static std::vector<unsigned char> buf;
     buf.resize((size_t)gVW * gVH * 3);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -5152,7 +5278,7 @@ void display()
 void update(int)
 {
 #ifndef RENDER
-    gTimeline = fmodf((glutGet(GLUT_ELAPSED_TIME) - startMs) / 1000.0f, gTotal);   // wall clock -> timeline, loops forever
+    gTimeline = fmodf((glutGet(GLUT_ELAPSED_TIME) - startMs) / 1000.0f, gTotal); // wall clock -> timeline, loops forever
     gClock = gTimeline;
 #endif
     glutPostRedisplay();
@@ -5185,7 +5311,7 @@ void reshape(int w, int h)
     glLoadIdentity();
     gluOrtho2D(0, W, 0, H);
     glMatrixMode(GL_MODELVIEW);
-    glBindTexture(GL_TEXTURE_2D, gTex);                              // snapshot texture matches the viewport
+    glBindTexture(GL_TEXTURE_2D, gTex); // snapshot texture matches the viewport
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, vw, vh, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
 }
 void init()
@@ -5203,13 +5329,13 @@ void init()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
     glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
 }
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     buildTimeline();
     glutInit(&argc, argv);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
 #ifdef RENDER
-    glutInitWindowSize(1000, 600);                                   // exact 1000x600 so the frame fills the viewport
+    glutInitWindowSize(1000, 600); // exact 1000x600 so the frame fills the viewport
 #else
     glutInitWindowSize(1200, 720);
 #endif
@@ -5219,7 +5345,7 @@ int main(int argc, char** argv)
     glutDisplayFunc(display);
     glutReshapeFunc(reshape);
     startMs = glutGet(GLUT_ELAPSED_TIME);
-    glutTimerFunc(8, update, 0);                                     // animation starts automatically
+    glutTimerFunc(8, update, 0); // animation starts automatically
     glutMainLoop();
     return 0;
 }

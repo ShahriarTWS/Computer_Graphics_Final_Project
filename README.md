@@ -10,13 +10,13 @@
 
 ### What it is and the problem it solves
 
-This project is a 2D animated short film written in C++ with OpenGL and FreeGLUT. It follows a Computer Science and Engineering student at Varendra University, Rajshahi, Bangladesh, from a 7:00 AM sunrise to a night-time deadline-stress finale. The 17 scenes cover the alarm, washroom, packing the bag, a rickshaw ride, campus, class, lunch, rest and study.
+This project is a 2D animated short film written in C++ with OpenGL and GLUT. It follows a Computer Science and Engineering student at Varendra University, Rajshahi, Bangladesh, from a 7:00 AM sunrise to a night-time deadline-stress finale. The 17 scenes cover the alarm, washroom, packing the bag, a rickshaw ride, campus, class, lunch, rest and study.
 
 It shows how a complete animated story can be built from basic graphics primitives, with no image files and no game engine. The story also shows the daily pressure of student life.
 
 ### How it was built
 
-- **Tools:** C++, OpenGL and FreeGLUT only. A virtual 1000x600 canvas (`gluOrtho2D`), polygons, circles and lines, `glPushMatrix`/`glPopMatrix` transforms and GLUT bitmap fonts for text.
+- **Tools:** C++, OpenGL and GLUT only. A virtual 1000x600 canvas (`gluOrtho2D`), polygons, circles and lines, `glPushMatrix`/`glPopMatrix` transforms and GLUT bitmap fonts for text.
 - **Scene manager:** A global `currentScene` and `sceneTimer` drive a table of 17 scenes with durations. `glutTimerFunc` calls `glutPostRedisplay()` to animate, scenes fade in and out, and after the last scene the film resets and loops to the sunrise.
 - **Characters:** Jointed 2D figures with thigh, knee, arm and head poses and a shared look system. The hero has dark messy hair, a cream hoodie, blue-grey jeans, white sneakers and a grey backpack. The classmates, teacher and rickshaw driver have their own looks.
 - **Animation details:** Two-bone inverse kinematics keeps the rickshaw puller's feet on the pedals, the toothbrush and tap are timed to the character at the basin, and shading and shadows are drawn from code.
@@ -65,3 +65,5 @@ It is a passive film. The user runs the program, it starts playing at once and l
 
 ![Figure 10](screenshots/fig10_finale.png)
 **Figure 10:** Scene 17 - night finale, stressed at the laptop with deadlines orbiting.
+
+**▶ [Watch the video on YouTube](https://www.youtube.com/watch?v=lP-4QTCC05E)** (Ctrl + click to open in a new tab)
