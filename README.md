@@ -1,8 +1,8 @@
 # A Day in the Life of a CSE Student: A 2D Animated Short Film Using C++ and OpenGL (GLUT)
 
-**Name:** MD. SHAHRIAR NAZIM JOY
-**Student ID:** 242311236
-**Section:** F
+- **Name:** MD. SHAHRIAR NAZIM JOY
+- **Student ID:** 242311236
+- **Section:** F
 
 ---
 
